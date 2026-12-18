@@ -1,0 +1,19 @@
+83) Weather based Agromet Advisory committee meeting dated 15.12.2026
+District: Dhule
+Last Week Weather Summary
+(08.12.2026 to 14.12.2026)
+Weather
+Parameters
+Weather Forecast
+(12.12.2026 to 16.12.2026)
+08 09 10 11 12 13 14 < Dates > 16 17 18 19 20
+Rainfall (mm) 0 0 0 0 0
+Max. Temp. (0C) 33 33 34 34 33
+Min. Temp. (0C) 16 14 13 14 16
+Cloud Cover 1 2 3 6 5
+Max. RH (%) 75 70 62 63 65
+Min. RH (%) 34 29 24 26 27
+Wind Speed (km/hr) 7.4 6.2 3.1 4.4 6.9
+Weather Summary According to the weather forecast from the RMC, Mumbai, the sky is likely
+to be partly cloudy during 18 to 20 December.
+ 

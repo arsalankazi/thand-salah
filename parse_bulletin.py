@@ -18,12 +18,43 @@ MR_ROWS = {"पाऊस": "rain_mm", "कमाल तापमान": "max_te
            "वाऱ्याचा वेग": "wind_kmph"}
 NUM = r"\d+(?:\.\d+)?"
 
-def read_text(path):
-    if path.lower().endswith(".pdf"):
-        import pdfplumber
-        with pdfplumber.open(path) as pdf:
-            return "\n".join((p.extract_text() or "") for p in pdf.pages)
-    return open(path, encoding="utf-8").read()
+MIN_CHARS = 200   # a real bulletin has thousands of characters
+
+def _plumber(path):
+    import pdfplumber
+    with pdfplumber.open(path) as pdf:
+        return "\n".join((p.extract_text() or "") for p in pdf.pages)
+
+def _pdfium(path):
+    import pypdfium2 as pdfium
+    pdf = pdfium.PdfDocument(path)
+    return "\n".join(pdf[i].get_textpage().get_text_range() for i in range(len(pdf)))
+
+def _pypdf(path):
+    from pypdf import PdfReader
+    return "\n".join((p.extract_text() or "") for p in PdfReader(path).pages)
+
+def _pymupdf(path):          # AGPL licence: fine locally, avoid shipping it in the repo/Lambda
+    import fitz
+    return "\n".join(p.get_text() for p in fitz.open(path))
+
+BACKENDS = [("pypdfium2", _pdfium), ("pdfplumber", _plumber), ("pypdf", _pypdf), ("pymupdf", _pymupdf)]
+
+def read_text(path, log=None):
+    """PDF -> text. Tries several free libraries and keeps the first good result."""
+    if not path.lower().endswith(".pdf"):
+        return open(path, encoding="utf-8").read()
+    best = ""
+    for name, fn in BACKENDS:
+        try:
+            t = fn(path)
+        except Exception as e:
+            if log is not None: log.append(f"{name}: error {type(e).__name__}")
+            continue
+        if log is not None: log.append(f"{name}: {len(t.strip())} chars")
+        if len(t.strip()) > len(best.strip()): best = t
+        if len(t.strip()) >= MIN_CHARS: break
+    return best
 
 def resolve_days(day_numbers, base, lo, hi):
     """Turn day-of-month numbers into ISO dates inside [base+lo, base+hi]."""
@@ -38,6 +69,9 @@ def resolve_days(day_numbers, base, lo, hi):
     return [x.strftime("%Y-%m-%d") for x in found]
 
 def parse_bulletin(text):
+    if len(text.strip()) < MIN_CHARS:
+        return {"language": None, "district": None, "observed": None, "forecast": None,
+                "needs_review": ["PDF se text nahi mila (0 chars): download kharab ho sakta hai, ya PDF scanned hai. check_pdf.py chalao"]}
     text = text.translate(DEV)                      # Marathi digits -> 0-9
     out = {"needs_review": []}
     lang = "en" if "District:" in text else "mr"
@@ -50,7 +84,7 @@ def parse_bulletin(text):
         d = re.search(r"जिल्हा\s*:\s*(\S+)", text)
     out["district"] = d.group(1) if d else None
     if not m:
-        out["needs_review"].append("Bulletin date is unavailable")
+        out["needs_review"].append("bulletin ki tareekh nahi mili")
         return out
     base = datetime.strptime(m.group(1), "%d.%m.%Y")
     out["bulletin_date"] = base.strftime("%Y-%m-%d")
@@ -85,14 +119,17 @@ def parse_bulletin(text):
                 fc[key] = after
                 if before: obs[key] = before
             elif after or before:
-                out["needs_review"].append(f"{key}: value count is not proper ({len(before)}+{len(after)})")
+                out["needs_review"].append(f"{key}: values ki ginti ajeeb ({len(before)}+{len(after)})")
     if not fc:
-        out["needs_review"].append("weather table not found")
+        out["needs_review"].append("weather table nahi mila")
     if fc and not fc_dates:
-        out["needs_review"].append("did not found (date row) on forecast's day")
+        out["needs_review"].append("forecast ke din (date row) nahi mile")
     out["observed"] = {"dates": ob_dates, "values": obs} if obs else None
     out["forecast"] = {"dates": fc_dates, "values": fc}
     return out
 
 if __name__ == "__main__":
-    print(json.dumps(parse_bulletin(read_text(sys.argv[1])), indent=2, ensure_ascii=False))
+    log = []
+    result = parse_bulletin(read_text(sys.argv[1], log))
+    print("extract:", "; ".join(log), file=sys.stderr)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
