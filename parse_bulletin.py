@@ -50,7 +50,7 @@ def parse_bulletin(text):
         d = re.search(r"जिल्हा\s*:\s*(\S+)", text)
     out["district"] = d.group(1) if d else None
     if not m:
-        out["needs_review"].append("bulletin ki tareekh nahi mili")
+        out["needs_review"].append("Bulletin date is unavailable")
         return out
     base = datetime.strptime(m.group(1), "%d.%m.%Y")
     out["bulletin_date"] = base.strftime("%Y-%m-%d")
@@ -85,11 +85,11 @@ def parse_bulletin(text):
                 fc[key] = after
                 if before: obs[key] = before
             elif after or before:
-                out["needs_review"].append(f"{key}: values ki ginti ajeeb ({len(before)}+{len(after)})")
+                out["needs_review"].append(f"{key}: value count is not proper ({len(before)}+{len(after)})")
     if not fc:
-        out["needs_review"].append("weather table nahi mila")
+        out["needs_review"].append("weather table not found")
     if fc and not fc_dates:
-        out["needs_review"].append("forecast ke din (date row) nahi mile")
+        out["needs_review"].append("did not found (date row) on forecast's day")
     out["observed"] = {"dates": ob_dates, "values": obs} if obs else None
     out["forecast"] = {"dates": fc_dates, "values": fc}
     return out
