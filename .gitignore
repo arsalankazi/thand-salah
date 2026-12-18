@@ -7,3 +7,7 @@ node_modules/
 PROJECT_BRIEF.md
 commits.txt
 *.pdf
+*.zip
+*.whl
+layer/
+.venv/
