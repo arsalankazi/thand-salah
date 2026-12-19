@@ -1,0 +1,25 @@
+{
+    "source": "MPKV Rahuri, AMFU Dhule Agromet Advisory Bulletin No. 83",
+    "bulletin_date": "2026-12-15",
+    "templates": [
+      {
+        "id": "jowar_aphid_cold",
+        "alert_type": "aphid_risk",
+        "condition": {"variable": "min_temp_c", "op": "<", "value": 15},
+        "text_mr": "सावधान: रात्रीचे तापमान 15°C पेक्षा कमी होत आहे. रब्बी ज्वारीवर मावा किडीचा प्रादुर्भाव वाढू शकतो. अधिक माहितीसाठी अधिकृत कृषी सल्ला पत्रक किंवा स्थानिक कृषी कार्यालयाशी संपर्क साधा."
+      },
+      {
+        "id": "cold_night_livestock",
+        "alert_type": "cold_night_livestock",
+        "condition": {"variable": "min_temp_c", "op": "<", "value": 10},
+        "text_mr": "रात्री तापमान कमी होत आहे. पशुधन आणि पोल्ट्रीला उबदार ठिकाणी ठेवा आणि अधिकृत कृषी सल्ला पत्रक पहा."
+      },
+      {
+        "id": "severe_cold_placeholder",
+        "alert_type": "severe_cold",
+        "condition": {"variable": "min_temp_c", "op": "<", "value": 7},
+        "text_mr": "थंडी वाढत आहे. पिके आणि पशुधनाची काळजी घ्या. अधिकृत कृषी सल्ला पत्रक पहा."
+      }
+    ],
+    "note": "Thresholds are configurable placeholders; wording is a short official-style Marathi summary. Local Marathi speaker should check before demo. No chemical doses included."
+  }
