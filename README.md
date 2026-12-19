@@ -22,11 +22,13 @@ Official agromet advisories are published as PDFs that farmers rarely see or und
 
 Thand Salah bridges that gap with a serverless pipeline:
 
+- **Ingest:** Automatically scrapes the MPKV AgroAdd page for the latest Dhule English & Marathi bulletins, downloads them in binary mode (`%PDF-` verified), and stores them in S3.
 - **Extract:** Parses official MPKV Rahuri AMFU Dhule bulletins (English & Marathi) into structured advisory records.
 - **Enrich:** Pulls a real forecast for Shirpur from Open-Meteo.
 - **Decide:** Applies cold-weather thresholds to decide *whether* an alert is warranted.
-- **Approve:** Requires human approval (scoped, expiring, revocable) before any send.
-- **Deliver:** Sends a short Marathi alert over SNS, idempotently, with a full audit trail.
+- **Approve:** Requires human approval (scoped, expiring, revocable) through a bilingual (English/मराठी) coordinator page.
+- **Deliver:** Sends a short Marathi alert over SNS Email, idempotently, with a full audit trail.
+- **Audit:** Every proposal, approval, send, block, and revoke is logged to an S3 ledger queryable via Athena.
 
 ---
 
@@ -40,7 +42,7 @@ Thand Salah bridges that gap with a serverless pipeline:
 
 | Component | Status | Notes |
 | :--- | :--- | :--- |
-| MPKV Rahuri AMFU Dhule bulletins (English & Marathi) | **Real** | Parsed in S3 |
+| MPKV Rahuri AMFU Dhule bulletins (English & Marathi) | **Real** | Auto-ingested + parsed in S3 |
 | Open-Meteo forecast for Shirpur (~21.35N, 74.88E) | **Real** | Live API |
 | Farmer groups / recipients (3 sample groups) | **Simulated** | Labelled everywhere |
 | Coordinator identity | **Simulated** | Labelled everywhere |
@@ -87,6 +89,16 @@ Thresholds live in code (not in the PDF), so alerting logic is auditable and tes
 - **Idempotent sends** — key format `district#alert_type#date#group`.
 - **No chemical / pesticide doses** in alerts; the alert points to the official bulletin / agri office instead.
 - **Sample / simulated data labelled everywhere** — UI, alert body, and ledger.
+- **Coordinator UI language toggle** — full English / मराठी page switch so coordinators can review proposals in their preferred language.
+- **Winter theme UI** — interactive snow caps and subtle snowfall animation; pointer-events disabled so buttons stay usable.
+- **Delivery is coordinator-mediated (SNS Email in demo)** — no direct-to-farmer real personal numbers are used.
+
+### Why WhatsApp / SMS are not enabled right now
+
+- **SMS:** In India, automated/bulk SMS requires TRAI DLT registration (registered sender ID, approved template, consent). Without DLT registration, messages are blocked. This cannot be completed within a 2-day student hackathon window.
+- **WhatsApp:** WhatsApp Business Cloud API requires Meta Business verification, a dedicated business phone number, and pre-approved message templates. It also requires handling real user opt-ins/numbers, which conflicts with the demo rule of not using real personal data.
+- **Current demo delivery:** SNS Email to the coordinator/sample recipient, plus the coordinator approval web page. In a real deployment, the coordinator/agri-dealer would forward the approved Marathi message to local WhatsApp groups or announce it locally.
+- **Future:** Telegram bot (no registration needed) or WhatsApp Business API (after business verification) can be plugged into the same notifier layer without changing approval/ledger logic.
 
 ### Freshness Banner
 
@@ -105,7 +117,10 @@ Thresholds live in code (not in the PDF), so alerting logic is auditable and tes
 ```mermaid
 %%{init: {'themeVariables': {'edgeLabelBackground': '#0d3c61', 'textColor': '#ffffff'}, 'flowchart': {'nodeSpacing': 40, 'rankSpacing': 40}}}%%
 flowchart TD
-    A["MPKV Rahuri Advisory PDFs"] --> B["Lambda: thand-salah-parse"]
+    Z["MPKV AgroAdd Page (mpkv.ac.in/Home/AgroAdd)"] --> Y["Lambda: thand-salah-ingest"]
+    Y --> X["S3: raw-pdfs/ (dhule_latest_en/mr.pdf)"]
+    X --> B["Lambda: thand-salah-parse"]
+
     B --> C["S3: parsed-json/"]
     B --> D["DynamoDB: thand-salah-advisories"]
 
@@ -116,14 +131,15 @@ flowchart TD
     G --> H
     H --> I["S3: proposals/"]
 
-    I --> J["Lambda: thand-salah-approval<br/>(Function URL HTML + API)"]
+    I --> J["Lambda: thand-salah-approval<br/>(Function URL HTML + API + EN/MR UI)"]
     J --> K["DynamoDB: thand-salah-approvals"]
-    K --> L["SNS: thand-salah-alerts"]
+    K --> L["SNS: thand-salah-alerts (Email)"]
     L --> M["DynamoDB: thand-salah-sends"]
     M --> N["S3: audit/ledger/"]
     N --> O["Athena: thand_salah_audit.ledger"]
 
-    P["EventBridge Scheduler<br/>2 schedules, every 6h"] --> F
+    P["EventBridge Scheduler<br/>daily ingest + 6h forecast/rule"] --> Y
+    P --> F
     P --> H
 
     classDef source fill:#4a2600,stroke:#ff9800,stroke-width:2px,color:#ffffff;
@@ -131,9 +147,9 @@ flowchart TD
     classDef storage fill:#0d2e13,stroke:#388e3c,stroke-width:2px,color:#ffffff;
     classDef external fill:#2a1a4a,stroke:#8e44ad,stroke-width:2px,color:#ffffff;
 
-    class A,E source;
-    class B,F,H,J process;
-    class C,D,G,I,K,M,N,O storage;
+    class Z,E source;
+    class Y,B,F,H,J process;
+    class X,C,D,G,I,K,M,N,O storage;
     class P,L external;
 ```
 
@@ -147,21 +163,22 @@ One bucket (`thand-salah-data-arsalan-2026`) holds all artifacts, separated by p
 
 | Prefix | Purpose | Written by |
 | :--- | :--- | :--- |
-| `raw-pdfs/` | Raw MPKV Rahuri advisory PDFs | Manual upload |
+| `raw-pdfs/` | Raw MPKV Rahuri advisory PDFs (manual + auto-ingested `dhule_latest_en.pdf`, `dhule_latest_mr.pdf`, `latest_sources.json`) | Manual upload / `thand-salah-ingest` |
 | `parsed-json/` | Parsed advisory JSON | `thand-salah-parse` |
 | `forecast/` | Open-Meteo forecast snapshot (`forecast/latest.json`) | `thand-salah-forecast` |
 | `config/` | Marathi templates (`config/marathi_templates.json`), config | Manual upload |
-| `proposals/` | Rule-engine alert proposals | `thand-salah-rule` |
+| `proposals/` | Rule-engine alert proposals (`proposals/latest.json`) | `thand-salah-rule` |
 | `audit/ledger/` | Audit ledger events (queried by Athena) | `thand-salah-approval` |
 
 #### Lambda functions
 
 | Function | Runtime | Memory | Timeout | Key env vars | Purpose |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| `thand-salah-ingest` | Python 3.12 | 128 MB | 60 s | `BUCKET_NAME`, `PARSE_FUNCTION` | Scrapes MPKV AgroAdd page, downloads latest Dhule English & Marathi PDFs (binary, `%PDF-` checked) to `raw-pdfs/dhule_latest_*.pdf`, writes `latest_sources.json`, invokes parse Lambda |
 | `thand-salah-parse` | Python 3.12 | 128 MB | 30 s | `BUCKET_NAME` | Parse PDFs (uses `pdf-parser-deps` Lambda layer) → `parsed-json/` + advisories table |
 | `thand-salah-forecast` | Python 3.12 | 128 MB | 30 s | `BUCKET_NAME` | Fetch Open-Meteo for Shirpur → `forecast/latest.json` |
 | `thand-salah-rule` | Python 3.12 | 128 MB | 30 s | `BUCKET_NAME`, `BULLETIN_KEY` | Apply thresholds → `proposals/` |
-| `thand-salah-approval` | Python 3.12 | 128 MB | 30 s | `BUCKET_NAME`, `TOPIC_ARN`, `BULLETIN_KEY` | Function URL (Auth: NONE, Invoke mode: BUFFERED) serving approval HTML + API; sends SNS idempotently |
+| `thand-salah-approval` | Python 3.12 | 128 MB | 30 s | `BUCKET_NAME`, `TOPIC_ARN`, `BULLETIN_KEY` | Function URL (Auth: NONE, Invoke mode: BUFFERED) serving bilingual approval HTML + API; sends SNS idempotently |
 
 #### Other resources
 
@@ -171,6 +188,7 @@ One bucket (`thand-salah-data-arsalan-2026`) holds all artifacts, separated by p
 | **DynamoDB** | `thand-salah-approvals` | Approval records & scopes | On-demand; expiry checked in application code; scope + revoke state |
 | **DynamoDB** | `thand-salah-sends` | Send records (idempotency) | On-demand; PK = idempotency key; conditional writes prevent duplicates |
 | **SNS** | `thand-salah-alerts` | Email topic for alerts | Email subscription for demo; only approval Lambda publishes |
+| **EventBridge Scheduler** | `thand-salah-ingest-schedule` | Trigger `thand-salah-ingest` daily | `rate(1 days)` |
 | **EventBridge Scheduler** | `thand-salah-forecast-schedule` | Trigger `thand-salah-forecast` every 6 hours | `rate(6 hours)` |
 | **EventBridge Scheduler** | `thand-salah-rule-schedule` | Trigger `thand-salah-rule` every 6 hours | `rate(6 hours)` |
 | **Athena** | Database `thand_salah_audit`, table `ledger` | Audit queries over S3 ledger | External table over `s3://thand-salah-data-arsalan-2026/audit/ledger/`; columns `event_time`, `event_type`, `details` (struct) |
@@ -183,11 +201,17 @@ One bucket (`thand-salah-data-arsalan-2026`) holds all artifacts, separated by p
 
 ## 🔄 End-to-End Workflow
 
+### Automatic Ingest
+
+`thand-salah-ingest` runs daily via EventBridge Scheduler, scrapes `mpkv.ac.in/Home/AgroAdd`, finds the Dhule row, downloads the latest timestamped English & Marathi PDFs in binary mode (`%PDF-` checked), stores them under `raw-pdfs/`, and invokes `thand-salah-parse`.
+
 ### Alert Decision Flow
 
 ```mermaid
 flowchart LR
-    A["Advisory PDF"] --> B["Parse"]
+    Z["MPKV AgroAdd Page"] --> Y["Ingest Lambda"] --> X["S3 raw-pdfs/"]
+    X --> A["Advisory PDF"]
+    A --> B["Parse"]
     B --> C["Structured advisory"]
     D["Open-Meteo"] --> E["Forecast"]
     C --> F["Threshold check"]
@@ -247,7 +271,8 @@ thand-salah/
 ├── lambda_function.py          # thand-salah-parse
 ├── fetch_forecast.py           # thand-salah-forecast
 ├── rule_engine.py              # thand-salah-rule
-├── approval_app.py             # thand-salah-approval (HTML + API)
+├── approval_app.py             # thand-salah-approval (HTML + API + EN/MR UI + snow)
+├── ingest_bulletin.py          # thand-salah-ingest (auto MPKV PDF download + parse trigger)
 │
 ├── parse_bulletin.py           # shared PDF parser helpers
 ├── check_pdf.py                # PDF sanity-check utility
@@ -269,11 +294,11 @@ thand-salah/
 
 | Technology | Purpose |
 | :--- | :--- |
-| AWS Lambda | Serverless compute for parse / forecast / rule / approval |
+| AWS Lambda | Serverless compute for ingest / parse / forecast / rule / approval |
 | Amazon S3 | Single bucket `thand-salah-data-arsalan-2026` with per-artifact prefixes |
 | Amazon DynamoDB | Advisories, approvals, sends |
 | Amazon SNS | Email delivery of alerts |
-| Amazon EventBridge Scheduler | Two 6-hourly schedules (forecast + rule) |
+| Amazon EventBridge Scheduler | Daily ingest + two 6-hourly schedules (forecast + rule) |
 | Amazon Athena | Audit queries over `thand_salah_audit.ledger` |
 | Amazon Bedrock (Nova Lite) | Selected model — allowlisting pending; template fallback in use |
 | Open-Meteo API | Real forecast for Shirpur |
@@ -301,19 +326,19 @@ cd thand-salah
 
 **Configure environment variables**
 
-The Lambdas use a small, shared set of env vars (not 8 separate bucket vars):
-
 ```env
 AWS_REGION=ap-south-1
 BUCKET_NAME=thand-salah-data-arsalan-2026
-BULLETIN_KEY=parsed-json/marathi dec 15.json
+BULLETIN_KEY=parsed-json/dhule_latest_mr.json
+PARSE_FUNCTION=thand-salah-parse
 TOPIC_ARN=<your-sns-topic-arn>
 ```
 
 | Var | Used by | Purpose |
 | :--- | :--- | :--- |
-| `BUCKET_NAME` | all four Lambdas | Single bucket holding every prefix |
-| `BULLETIN_KEY` | `thand-salah-rule`, `thand-salah-approval` | S3 key of the parsed bulletin JSON used by rule/approval Lambdas |
+| `BUCKET_NAME` | all five Lambdas | Single bucket holding every prefix |
+| `BULLETIN_KEY` | `thand-salah-rule`, `thand-salah-approval` | S3 key of the parsed bulletin JSON used by rule/approval Lambdas (must match the actual key that parse writes) |
+| `PARSE_FUNCTION` | `thand-salah-ingest` | Parse Lambda name invoked after PDF ingest |
 | `TOPIC_ARN` | `thand-salah-approval` | SNS topic ARN for alert delivery |
 
 **Provision AWS resources**
@@ -321,12 +346,16 @@ TOPIC_ARN=<your-sns-topic-arn>
 - One S3 bucket (`thand-salah-data-arsalan-2026`) with prefixes: `raw-pdfs/`, `parsed-json/`, `forecast/`, `config/`, `proposals/`, `audit/ledger/`.
 - Three DynamoDB tables: `thand-salah-advisories`, `thand-salah-approvals`, `thand-salah-sends`.
 - SNS topic `thand-salah-alerts` with an email subscription.
-- Two EventBridge Scheduler schedules (`thand-salah-forecast-schedule`, `thand-salah-rule-schedule`), each `rate(6 hours)`.
+- Three EventBridge Scheduler schedules:
+  - `thand-salah-ingest-schedule`, `rate(1 days)`
+  - `thand-salah-forecast-schedule`, `rate(6 hours)`
+  - `thand-salah-rule-schedule`, `rate(6 hours)`
 - Athena database `thand_salah_audit` and table `ledger` over `s3://thand-salah-data-arsalan-2026/audit/ledger/` (columns: `event_time`, `event_type`, `details` struct).
 - Per-Lambda execution roles with inline least-privilege policies.
 
 **Deploy the Lambdas**
 
+- `thand-salah-ingest`
 - `thand-salah-parse` — attach the `pdf-parser-deps` Lambda layer
 - `thand-salah-forecast`
 - `thand-salah-rule`
@@ -335,22 +364,26 @@ TOPIC_ARN=<your-sns-topic-arn>
 **Upload config & bulletin**
 
 - Upload `marathi_templates.json` to `s3://thand-salah-data-arsalan-2026/config/marathi_templates.json`.
-- Upload the raw bulletin PDF to `raw-pdfs/` and the parsed bulletin JSON to `parsed-json/`, then set `BULLETIN_KEY` to the parsed JSON key.
+- Run `thand-salah-ingest` once (or upload raw PDF to `raw-pdfs/` and trigger parse), then set `BULLETIN_KEY` to the parsed JSON key that parse produced.
 - Simulated sample farmer groups / recipients (`sample_group_1`, three sample recipients, `coordinator_sample_1`) and the `SIMULATED / FAULT SWITCH` cold-night scenario are defined in code and labelled as sample.
 
 **Trigger a run**
 
-Either wait for the 6-hourly EventBridge schedules, or invoke `thand-salah-forecast` and `thand-salah-rule` manually.
+Either wait for the daily `thand-salah-ingest-schedule` and the 6-hourly `thand-salah-forecast-schedule` / `thand-salah-rule-schedule`, or invoke `thand-salah-ingest`, `thand-salah-forecast`, and `thand-salah-rule` manually.
 
 **Approve and send**
 
-Open the approval Function URL, review the proposal (advisory vs forecast, freshness banner), and approve. Confirm the SNS email.
+Open the approval Function URL, review the proposal (advisory vs forecast, freshness banner, Marathi alert, dry-run), switch UI language if needed (English/मराठी), and approve. Confirm the SNS email. Use Send (idempotent) and Revoke as needed.
 
 > **Note:** Bedrock Nova Lite is selected but new-account model allowlisting is pending; the demo uses the `config/marathi_templates.json` fallback. Once allowlisting completes, swap the template path for the Bedrock invocation.
 
 ---
 
 ## 🔍 Verification
+
+### Check ingest output (S3 — `raw-pdfs/`)
+
+Confirm `raw-pdfs/dhule_latest_en.pdf`, `raw-pdfs/dhule_latest_mr.pdf`, and `raw-pdfs/latest_sources.json` exist after a `thand-salah-ingest` run.
 
 ### Check the audit ledger (Athena)
 
@@ -391,11 +424,14 @@ Open the approval UI and confirm the banner matches the advisory age (green / ye
 
 ## ⚠️ Limitations & Honesty
 
-- Bedrock Nova Lite is not yet active — new-account allowlisting pending; the demo uses the fixed official Marathi template fallback (`config/marathi_templates.json`).
+- **Bedrock Nova Lite not active yet:** New AWS account Bedrock allowlisting/verification was pending during the event (Error 400 Operation not allowed); a support case was submitted. To keep the demo safe and unblocked, Marathi alerts use hand-checked official-style templates in `config/marathi_templates.json`, with numbers/dates filled by code and no chemical doses.
+- **No SMS right now:** Automated SMS in India requires TRAI DLT registration (sender ID + template approval). Cannot be completed in the hackathon window; SMS is intentionally excluded.
+- **No WhatsApp right now:** WhatsApp Business Cloud API requires Meta Business verification, dedicated number, approved templates, and real opt-ins. Not used in demo to avoid real personal data and verification delays; SNS Email + coordinator approval page is the current channel.
 - Farmer groups, recipients, coordinator identity, and the SNS email recipient are simulated and labelled as such.
 - The fault-switch cold-night scenario is simulated and explicitly marked `SIMULATED / FAULT SWITCH`.
 - Alerts do not contain chemical or pesticide doses; they point to the official bulletin or agri office.
 - Forecast is stored as JSON (`forecast/latest.json`); Parquet is a future improvement, not the current format.
+- MPKV AgroAdd scraping depends on the page's current HTML table layout; if the page structure changes, the selector may need updating.
 - This is a demonstration system — not a production agri-advisory service.
 
 ---
@@ -416,6 +452,8 @@ Open the approval UI and confirm the banner matches the advisory age (green / ye
 ## 🔮 Future Improvements
 
 - Activate Bedrock Nova Lite once allowlisting completes; move from fixed template to generated Marathi alerts with citation of the source advisory.
+- Add WhatsApp Business Cloud API (and/or Telegram bot) for coordinator-mediated delivery, after Meta business verification and approved templates.
+- Add SMS via a DLT-registered Indian provider (sender ID + approved templates), once registration is complete.
 - Store forecast as Parquet (currently JSON at `forecast/latest.json`) for cheaper Athena queries.
 - CloudWatch log retention (14 days) and alarms on Lambda errors/throttles and SNS publish failures.
 - Retry with exponential backoff on Open-Meteo and SNS calls.
