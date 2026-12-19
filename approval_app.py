@@ -45,7 +45,7 @@ def _put_audit(event_type, details):
     record = {"event_time": ts.isoformat(), "event_type": event_type, "details": details}
     s3.put_object(
         Bucket=BUCKET, Key=key,
-        Body=json.dumps(record, ensure_ascii=False, indent=2, default=str).encode("utf-8"),
+        Body=json.dumps(record, ensure_ascii=False, default=str).encode("utf-8"),
         ContentType="application/json",
     )
 
