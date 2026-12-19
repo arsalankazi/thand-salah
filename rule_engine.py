@@ -137,7 +137,7 @@ def lambda_handler(event, context):
 
     # Audit ledger (JSON line file per run)
     ts = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
-    _put_json(f"audit/ledger/proposal-{ts}.json", latest)
+    _put_json(f"audit/proposals/proposal-{ts}.json", latest)
 
     # Optional: store latest advisory version in DynamoDB
     try:
