@@ -213,21 +213,67 @@ def api_revoke(body):
 HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Thand Salah — Coordinator Approval</title>
 <style>
-body{font-family:system-ui,Arial,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
-.card{background:#1e293b;border-radius:12px;padding:16px;margin:14px 0;border-left:6px solid #38bdf8}
-.badge{padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700}
+body{font-family:system-ui,Arial,sans-serif;background:radial-gradient(circle at top,#13233f 0%,#0f172a 45%,#0b1220 100%);color:#e2e8f0;margin:0;padding:20px;min-height:100vh}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto}
+.card{background:rgba(30,41,59,.92);border-radius:14px;padding:16px;margin:14px 0;border-left:6px solid #38bdf8;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.badge{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
 .real{background:#166534;color:#dcfce7}.sim{background:#92400e;color:#fef3c7}
 .green{background:#166534}.yellow{background:#854d0e}.red{background:#991b1b}
-button{padding:9px 14px;margin:6px 6px 0 0;border:0;border-radius:8px;cursor:pointer;font-weight:700}
+button{padding:9px 14px;margin:6px 6px 0 0;border:0;border-radius:8px;cursor:pointer;font-weight:700;transition:transform .1s ease}
+button:hover{transform:translateY(-1px)}
 .approve{background:#22c55e;color:#052e16}.send{background:#38bdf8;color:#082f49}.revoke{background:#ef4444;color:#fff}
 pre{white-space:pre-wrap;background:#0b1220;padding:10px;border-radius:8px}
 .small{font-size:13px;color:#94a3b8}
 </style></head><body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap">
 <h1>❄️ Thand Salah — Coordinator Approval (Sample Demo)</h1>
 <p class="small">Advisory source: MPKV Rahuri (AMFU Dhule). Forecast source: Open-Meteo. All farmer groups / recipients are simulated sample data. Human approval required before any send. No chemical doses included.</p>
 <div id="app">Loading proposals...</div>
 <footer class="small" style="margin-top:24px">Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins). Demo data labelled REAL DATA / SIMULATED.</footer>
+</div>
 <script>
+// --- lightweight winter snow animation (pointer-events: none) ---
+(function(){
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  let W, H, flakes = [];
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  function initFlakes(){
+    const count = Math.min(90, Math.max(45, Math.floor(W / 18)));
+    flakes = Array.from({length: count}, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 2.2 + 0.7,
+      s: Math.random() * 0.55 + 0.35,
+      drift: Math.random() * 0.5 - 0.25,
+      o: Math.random() * 0.55 + 0.25
+    }));
+  }
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes){
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(224,242,254,' + f.o + ')';
+      ctx.fill();
+      f.y += f.s;
+      f.x += f.drift;
+      if (f.y > H + 6){ f.y = -6; f.x = Math.random() * W; }
+      if (f.x < -6) f.x = W + 6;
+      if (f.x > W + 6) f.x = -6;
+    }
+    requestAnimationFrame(draw);
+  }
+  resize(); initFlakes(); draw();
+  window.addEventListener('resize', () => { resize(); initFlakes(); });
+})();
+
+// --- existing approval page logic ---
 async function load(){
   const r = await fetch('/api/proposals'); const d = await r.json();
   const el = document.getElementById('app');
