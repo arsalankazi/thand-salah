@@ -2,6 +2,7 @@ import json
 import os
 import base64
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import boto3
 
 s3 = boto3.client("s3")
@@ -22,6 +23,17 @@ sends_tbl = dynamodb.Table(SENDS_TABLE)
 THRESHOLDS = {"aphid_risk": 15.0, "cold_night_livestock": 10.0, "severe_cold": 7.0}
 
 
+def _decimal_to_num(obj):
+    """Recursively convert DynamoDB Decimal objects to int/float for JSON."""
+    if isinstance(obj, Decimal):
+        return int(obj) if obj % 1 == 0 else float(obj)
+    if isinstance(obj, dict):
+        return {k: _decimal_to_num(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_decimal_to_num(v) for v in obj]
+    return obj
+
+
 def _get_json(key):
     obj = s3.get_object(Bucket=BUCKET, Key=key)
     return json.loads(obj["Body"].read().decode("utf-8"))
@@ -33,7 +45,7 @@ def _put_audit(event_type, details):
     record = {"event_time": ts.isoformat(), "event_type": event_type, "details": details}
     s3.put_object(
         Bucket=BUCKET, Key=key,
-        Body=json.dumps(record, ensure_ascii=False, indent=2).encode("utf-8"),
+        Body=json.dumps(record, ensure_ascii=False, indent=2, default=str).encode("utf-8"),
         ContentType="application/json",
     )
 
@@ -49,7 +61,7 @@ def _approval_status(ap):
     if ap.get("revoked"):
         return "REVOKED"
     exp = ap.get("expires_at")
-    if exp and datetime.fromisoformat(exp.replace("Z", "+00:00")) < datetime.now(timezone.utc):
+    if exp and datetime.fromisoformat(str(exp).replace("Z", "+00:00")) < datetime.now(timezone.utc):
         return "EXPIRED"
     if int(ap.get("sends_used", 0)) >= int(ap.get("max_sends", 5)):
         return "MAX_SENDS_REACHED"
@@ -81,8 +93,12 @@ def api_proposals():
     for p in data.get("proposals", []):
         ap = _get_approval(p["proposal_id"])
         p["approval_status"] = _approval_status(ap)
-        p["approval"] = ap
-    return {"generated_at": data.get("generated_at"), "fault_switch": data.get("fault_switch"), "proposals": data.get("proposals", [])}
+        p["approval"] = _decimal_to_num(ap) if ap else None
+    return {
+        "generated_at": data.get("generated_at"),
+        "fault_switch": data.get("fault_switch"),
+        "proposals": data.get("proposals", []),
+    }
 
 
 def api_approve(body):
@@ -99,7 +115,7 @@ def api_approve(body):
         "alert_type": proposal["alert_type"],
         "template_id": proposal.get("template_id"),
         "date": proposal["date"],
-        "threshold_c": proposal["threshold_c"],
+        "threshold_c": Decimal(str(proposal["threshold_c"])),
         "approved_by": "coordinator_sample_1",
         "approved_at": now.isoformat(),
         "expires_at": (now + timedelta(days=7)).isoformat(),
@@ -110,7 +126,7 @@ def api_approve(body):
     }
     approvals_tbl.put_item(Item=item)
     _put_audit("APPROVE", {"approval_id": proposal_id, "scope": item["scope"]})
-    return {"status": "approved", "approval": item}, 200
+    return {"status": "approved", "approval": _decimal_to_num(item)}, 200
 
 
 def api_send(body):
@@ -155,7 +171,11 @@ def api_send(body):
     )
     msg_id = None
     if TOPIC_ARN:
-        r = sns.publish(TopicArn=TOPIC_ARN, Subject=f"Thand Salah [{proposal['alert_type']}] — {proposal['district']} {proposal['date']}", Message=message)
+        r = sns.publish(
+            TopicArn=TOPIC_ARN,
+            Subject=f"Thand Salah [{proposal['alert_type']}] — {proposal['district']} {proposal['date']}",
+            Message=message,
+        )
         msg_id = r.get("MessageId")
     now = datetime.now(timezone.utc).isoformat()
     sends_tbl.put_item(Item={
@@ -164,12 +184,17 @@ def api_send(body):
         "group": group, "sent_at": now, "channel": "SNS_EMAIL", "simulated": bool(proposal.get("simulated")),
         "message_id": msg_id or "", "trigger_check": why,
     })
-    approvals_tbl.update_item(
-        Key={"approval_id": proposal_id},
-        UpdateExpression="SET sends_used = sends_used + :one",
-        ConditionExpression="sends_used < max_sends AND revoked = :f",
-        ExpressionAttributeValues={":one": 1, ":f": False},
-    )
+    try:
+        approvals_tbl.update_item(
+            Key={"approval_id": proposal_id},
+            UpdateExpression="SET sends_used = sends_used + :one",
+            ConditionExpression="sends_used < max_sends AND revoked = :f",
+            ExpressionAttributeValues={":one": 1, ":f": False},
+        )
+    except Exception as e:
+        _put_audit("SEND_BLOCKED", {"approval_id": proposal_id, "reason": f"UPDATE_CONDITION_FAILED: {e}", "group": group})
+        return {"status": "blocked", "reason": "MAX_SENDS_OR_REVOKED"}, 200
+
     _put_audit("SEND", {"approval_id": proposal_id, "idempotency_key": idem_key, "group": group, "message_id": msg_id, "simulated": bool(proposal.get("simulated"))})
     return {"status": "sent", "idempotency_key": idem_key, "message_id": msg_id}, 200
 
@@ -235,7 +260,6 @@ load();
 
 
 def lambda_handler(event, context):
-    # Function URL (payload v2) or direct invocation
     method = event.get("requestContext", {}).get("http", {}).get("method") or event.get("httpMethod") or "GET"
     path = event.get("rawPath") or event.get("path") or "/"
     body_raw = event.get("body") or "{}"
@@ -251,16 +275,16 @@ def lambda_handler(event, context):
         if method == "GET" and path in ("/", ""):
             return {"statusCode": 200, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": HTML}
         if method == "GET" and path == "/api/proposals":
-            return {"statusCode": 200, "headers": headers, "body": json.dumps(api_proposals(), ensure_ascii=False)}
+            return {"statusCode": 200, "headers": headers, "body": json.dumps(api_proposals(), ensure_ascii=False, default=str)}
         if method == "POST" and path == "/api/approve":
             res, code = api_approve(body)
-            return {"statusCode": code, "headers": headers, "body": json.dumps(res, ensure_ascii=False)}
+            return {"statusCode": code, "headers": headers, "body": json.dumps(res, ensure_ascii=False, default=str)}
         if method == "POST" and path == "/api/send":
             res, code = api_send(body)
-            return {"statusCode": code, "headers": headers, "body": json.dumps(res, ensure_ascii=False)}
+            return {"statusCode": code, "headers": headers, "body": json.dumps(res, ensure_ascii=False, default=str)}
         if method == "POST" and path == "/api/revoke":
             res, code = api_revoke(body)
-            return {"statusCode": code, "headers": headers, "body": json.dumps(res, ensure_ascii=False)}
+            return {"statusCode": code, "headers": headers, "body": json.dumps(res, ensure_ascii=False, default=str)}
         return {"statusCode": 404, "headers": headers, "body": json.dumps({"error": "not found"})}
     except Exception as e:
         return {"statusCode": 500, "headers": headers, "body": json.dumps({"error": str(e)})}
