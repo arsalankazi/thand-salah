@@ -211,99 +211,385 @@ def api_revoke(body):
 
 
 HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Thand Salah — Coordinator Approval</title>
+<html lang="mr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thand Salah — Coordinator Approval</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+Devanagari:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-body{font-family:system-ui,Arial,sans-serif;background:radial-gradient(circle at top,#13233f 0%,#0f172a 45%,#0b1220 100%);color:#e2e8f0;margin:0;padding:20px;min-height:100vh}
-#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto}
-.card{background:rgba(30,41,59,.92);border-radius:14px;padding:16px;margin:14px 0;border-left:6px solid #38bdf8;box-shadow:0 8px 24px rgba(0,0,0,.28)}
-.badge{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
-.real{background:#166534;color:#dcfce7}.sim{background:#92400e;color:#fef3c7}
-.green{background:#166534}.yellow{background:#854d0e}.red{background:#991b1b}
-button{padding:9px 14px;margin:6px 6px 0 0;border:0;border-radius:8px;cursor:pointer;font-weight:700;transition:transform .1s ease}
-button:hover{transform:translateY(-1px)}
-.approve{background:#22c55e;color:#052e16}.send{background:#38bdf8;color:#082f49}.revoke{background:#ef4444;color:#fff}
-pre{white-space:pre-wrap;background:#0b1220;padding:10px;border-radius:8px}
-.small{font-size:13px;color:#94a3b8}
+:root{
+  --bg1:#071426; --bg2:#0d213d; --bg3:#132e52;
+  --card:rgba(15, 32, 56, .78);
+  --card2:rgba(21, 43, 74, .86);
+  --ice:#bae6fd; --ice2:#7dd3fc; --snow:#f0f9ff;
+  --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --blue:#38bdf8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Inter',system-ui,Arial,sans-serif;
+  color:#e2e8f0; min-height:100vh; overflow-x:hidden;
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(56,189,248,.22), transparent 60%),
+    radial-gradient(900px 500px at 90% 10%, rgba(129,140,248,.16), transparent 55%),
+    linear-gradient(180deg, #071426 0%, #0b1c34 45%, #061120 100%);
+}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:22px 18px 40px}
+.hero{
+  position:relative; padding:26px 24px 22px; border-radius:22px; overflow:hidden;
+  background:linear-gradient(135deg, rgba(18,42,74,.9), rgba(8,22,42,.86));
+  border:1px solid rgba(186,230,253,.22);
+  box-shadow:0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.hero h1{
+  margin:0 0 8px; font-size:clamp(1.55rem, 3.2vw, 2.35rem); letter-spacing:.2px;
+  font-weight:800; color:#f8fafc; text-shadow:0 2px 18px rgba(56,189,248,.28);
+}
+.hero .sub{margin:0; color:#cbd5e1; font-size:.98rem; line-height:1.55; max-width:920px}
+.winter-pill{
+  display:inline-flex; align-items:center; gap:8px; font-size:.8rem; font-weight:700;
+  padding:6px 12px; border-radius:999px; margin-bottom:12px;
+  background:rgba(56,189,248,.14); border:1px solid rgba(125,211,252,.35); color:#e0f2fe;
+  letter-spacing:.4px; text-transform:uppercase;
+}
+.meta-strip{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+.pill{
+  font-size:.82rem; padding:7px 12px; border-radius:999px;
+  background:rgba(15,23,42,.62); border:1px solid rgba(148,163,184,.22); color:#cbd5e1;
+}
+.card{
+  position:relative; margin-top:18px; padding:22px 22px 18px; border-radius:20px;
+  background:var(--card); backdrop-filter:blur(10px);
+  border:1px solid rgba(186,230,253,.18);
+  box-shadow:0 14px 40px rgba(0,0,0,.38);
+}
+.card.real-card{border-left:6px solid var(--green)}
+.card.sim-card{border-left:6px solid var(--amber)}
+.card-head{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px}
+.card-head h2{margin:0; font-size:clamp(1.15rem, 2vw, 1.45rem); color:#f8fafc}
+.badge{padding:5px 10px; border-radius:999px; font-size:.76rem; font-weight:800; letter-spacing:.2px}
+.real{background:rgba(22,101,52,.85); color:#dcfce7; border:1px solid rgba(74,222,128,.35)}
+.sim{background:rgba(146,64,14,.88); color:#fef3c7; border:1px solid rgba(251,191,36,.4)}
+.green{background:rgba(22,101,52,.85); color:#dcfce7}
+.yellow{background:rgba(133,77,14,.9); color:#fef3c7}
+.red{background:rgba(153,27,27,.9); color:#fee2e2}
+.gray{background:rgba(51,65,85,.9); color:#e2e8f0}
+.grid{display:grid; grid-template-columns:1.35fr .95fr; gap:16px; margin-top:14px}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+.panel{
+  background:rgba(8,20,38,.66); border:1px solid rgba(148,163,184,.16);
+  border-radius:14px; padding:14px 16px;
+}
+.panel h3{margin:0 0 8px; font-size:.82rem; text-transform:uppercase; letter-spacing:.7px; color:#7dd3fc}
+.panel p{margin:0; font-size:.95rem; line-height:1.6; color:#e2e8f0}
+.marathi-box{
+  position:relative; margin-top:14px; padding:22px 24px; border-radius:18px;
+  background:linear-gradient(145deg, rgba(14,116,144,.28), rgba(7,30,54,.92));
+  border:1.5px solid rgba(125,211,252,.55);
+  box-shadow:0 0 0 1px rgba(255,255,255,.05) inset, 0 12px 36px rgba(2,132,199,.18);
+}
+.marathi-label{
+  display:inline-flex; align-items:center; gap:8px; font-size:.78rem; font-weight:800;
+  color:#7dd3fc; text-transform:uppercase; letter-spacing:.8px; margin-bottom:10px;
+}
+.marathi-text{
+  font-family:'Noto Sans Devanagari','Mukta',system-ui,sans-serif;
+  font-size:clamp(1.28rem, 2.5vw, 1.72rem) !important;
+  line-height:1.75 !important; font-weight:700; color:#f8fafc !important;
+  letter-spacing:.1px; margin:0; white-space:pre-wrap;
+  text-shadow:0 1px 10px rgba(125,211,252,.25);
+}
+.dry-run{
+  margin-top:14px; padding:12px 14px; border-radius:12px;
+  background:rgba(56,189,248,.1); border:1px dashed rgba(125,211,252,.38);
+  font-size:.93rem; line-height:1.55; color:#e0f2fe;
+}
+.actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+button{
+  padding:12px 18px; border:0; border-radius:12px; cursor:pointer; font-weight:800;
+  font-size:.92rem; letter-spacing:.15px; transition:transform .12s ease, box-shadow .12s ease, filter .12s ease;
+}
+button:hover{transform:translateY(-2px); filter:brightness(1.05)}
+button:active{transform:translateY(0)}
+.approve{background:linear-gradient(180deg,#4ade80,#16a34a); color:#052e16; box-shadow:0 8px 20px rgba(34,197,94,.28)}
+.send{background:linear-gradient(180deg,#7dd3fc,#0ea5e9); color:#082f49; box-shadow:0 8px 20px rgba(56,189,248,.28)}
+.revoke{background:linear-gradient(180deg,#f87171,#dc2626); color:#fff; box-shadow:0 8px 20px rgba(239,68,68,.25)}
+.result{margin-top:12px; font-size:.84rem; color:#93c5fd; word-break:break-word; min-height:1.2em}
+.footer{margin-top:26px; font-size:.82rem; color:#94a3b8; text-align:center; line-height:1.5}
+.snowcap{
+  position:absolute; left:12px; right:12px; top:-8px; height:26px;
+  width:calc(100% - 24px); pointer-events:none; z-index:3;
+}
+@media (prefers-reduced-motion: reduce){ #snow{display:none} }
 </style></head><body>
 <canvas id="snow" aria-hidden="true"></canvas>
+
 <div class="wrap">
-<h1>❄️ Thand Salah — Coordinator Approval (Sample Demo)</h1>
-<p class="small">Advisory source: MPKV Rahuri (AMFU Dhule). Forecast source: Open-Meteo. All farmer groups / recipients are simulated sample data. Human approval required before any send. No chemical doses included.</p>
-<div id="app">Loading proposals...</div>
-<footer class="small" style="margin-top:24px">Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins). Demo data labelled REAL DATA / SIMULATED.</footer>
+  <div class="hero snow-cap-host">
+    <canvas class="snowcap"></canvas>
+    <div class="winter-pill">❄️ Winter Hacks · Bharat Builds Tour</div>
+    <h1>❄️ Thand Salah — Coordinator Approval</h1>
+    <p class="sub">Advisory source: MPKV Rahuri (AMFU Dhule). Forecast source: Open-Meteo. All farmer groups / recipients are simulated sample data. Human approval required before any send. No chemical doses included.</p>
+    <div class="meta-strip">
+      <span class="pill">📍 Shirpur / Dhule (Maharashtra)</span>
+      <span class="pill">🌾 Rabi Jowar aphid risk threshold &lt; 15°C</span>
+      <span class="pill">🛡️ Scoped approval · 7 days · max 5 sends</span>
+    </div>
+  </div>
+
+  <div id="app" style="margin-top:6px">Loading proposals...</div>
+
+  <div class="footer">
+    Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins). Demo data labelled REAL DATA / SIMULATED.<br>
+    Interactive winter snow — hover/move cursor over the snow cap to clear it.
+  </div>
 </div>
+
 <script>
-// --- lightweight winter snow animation (pointer-events: none) ---
+// ===== 1) Realistic varied snowfall + interactive melt/clear near cursor =====
 (function(){
   const canvas = document.getElementById('snow');
   const ctx = canvas.getContext('2d');
-  let W, H, flakes = [];
+  let W = 0, H = 0, flakes = [];
+  const pointer = { x: -9999, y: -9999, active: false };
+
   function resize(){
     W = canvas.width = window.innerWidth;
     H = canvas.height = window.innerHeight;
+    init();
   }
-  function initFlakes(){
-    const count = Math.min(90, Math.max(45, Math.floor(W / 18)));
-    flakes = Array.from({length: count}, () => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      r: Math.random() * 2.2 + 0.7,
-      s: Math.random() * 0.55 + 0.35,
-      drift: Math.random() * 0.5 - 0.25,
-      o: Math.random() * 0.55 + 0.25
-    }));
+
+  function init(){
+    const density = Math.min(140, Math.max(70, Math.floor((W * H) / 14000)));
+    flakes = [];
+    for(let i = 0; i < density; i++){
+      const depth = Math.random(); // 0 = far/small, 1 = near/large
+      flakes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        depth: depth,
+        r: 0.8 + depth * 3.0 + Math.random() * 0.9, // varied sizes
+        speed: 0.35 + depth * 1.25 + Math.random() * 0.35,
+        drift: (Math.random() - 0.5) * (0.35 + depth * 0.65),
+        alpha: 0.28 + depth * 0.55,
+        wobble: Math.random() * Math.PI * 2,
+        wobbleSpeed: 0.008 + Math.random() * 0.015,
+        melt: 0 // 0..1 temporarily pushed away near cursor
+      });
+    }
   }
+
   function draw(){
     ctx.clearRect(0, 0, W, H);
-    for (const f of flakes){
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(224,242,254,' + f.o + ')';
-      ctx.fill();
-      f.y += f.s;
-      f.x += f.drift;
-      if (f.y > H + 6){ f.y = -6; f.x = Math.random() * W; }
-      if (f.x < -6) f.x = W + 6;
-      if (f.x > W + 6) f.x = -6;
+    for(const f of flakes){
+      // cursor interaction: clear/melt nearby snowflakes
+      const dx = f.x - pointer.x, dy = f.y - pointer.y;
+      const dist = Math.hypot(dx, dy);
+      const clearRadius = 95 + f.depth * 55;
+      if(pointer.active && dist < clearRadius){
+        const force = (1 - dist / clearRadius);
+        // push away & melt
+        f.x += (dx / (dist || 1)) * force * 2.4;
+        f.y += (dy / (dist || 1)) * force * 1.8 - force * 0.5;
+        f.melt = Math.min(1, f.melt + 0.12);
+      } else {
+        f.melt = Math.max(0, f.melt - 0.035);
+      }
+
+      f.wobble += f.wobbleSpeed;
+      f.x += f.drift + Math.sin(f.wobble) * 0.18;
+      f.y += f.speed * (1 - f.melt * 0.8);
+
+      if(f.y > H + 12){ f.y = -12; f.x = Math.random() * W; f.melt = 0; }
+      if(f.x < -12) f.x = W + 12;
+      if(f.x > W + 12) f.x = -12;
+
+      const a = f.alpha * (1 - f.melt * 0.9);
+      if(a <= 0.02) continue;
+
+      if(f.depth > 0.55){
+        // subtle blur/glow for near flakes
+        ctx.save();
+        ctx.shadowColor = 'rgba(224,242,254,0.55)';
+        ctx.shadowBlur = f.depth * 10;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(240,249,255,' + a + ')';
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(224,242,254,' + a + ')';
+        ctx.fill();
+      }
     }
     requestAnimationFrame(draw);
   }
-  resize(); initFlakes(); draw();
-  window.addEventListener('resize', () => { resize(); initFlakes(); });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
+  });
+  window.addEventListener('pointerleave', () => { pointer.active = false; });
+  window.addEventListener('pointerdown', (e) => {
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
+  });
+
+  resize();
+  draw();
 })();
 
-// --- existing approval page logic ---
+// ===== 2) Interactive snow caps on hero/cards (accumulate on top, clear on hover) =====
+function setupSnowCap(host){
+  const canvas = host.querySelector('.snowcap');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w = 0, h = 0;
+  let snowPixels = [];
+  const pointer = { x: -9999, y: -9999, hover: false };
+
+  function resize(){
+    const rect = host.getBoundingClientRect();
+    w = canvas.width = Math.max(160, Math.floor(rect.width - 24));
+    h = canvas.height = 26;
+    buildSnow();
+  }
+
+  function buildSnow(){
+    snowPixels = [];
+    // Draw fluffy snow mounds along top edge
+    const segments = Math.floor(w / 18);
+    let x = 0;
+    while(x < w){
+      const segW = 12 + Math.random() * 26;
+      const bump = 6 + Math.random() * 14;
+      snowPixels.push({
+        x: x + segW / 2,
+        y: bump,
+        rx: segW / 2 + Math.random() * 5,
+        ry: bump,
+        cleared: 0
+      });
+      x += segW * 0.78;
+    }
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, w, h);
+    // base thin snow line
+    ctx.save();
+    ctx.fillStyle = 'rgba(240,249,255,0.92)';
+    for(const b of snowPixels){
+      if(b.cleared >= 1) continue;
+      ctx.globalAlpha = (1 - b.cleared) * 0.95;
+      ctx.beginPath();
+      ctx.ellipse(b.x, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // local melt near cursor
+    if(pointer.hover){
+      for(const b of snowPixels){
+        const d = Math.hypot(b.x - pointer.x, b.y - pointer.y);
+        if(d < 55){
+          b.cleared = Math.min(1, b.cleared + 0.14);
+        }
+      }
+    }
+    // slow regrow very subtly if far from pointer (optional realistic)
+    for(const b of snowPixels){
+      if(!pointer.hover && b.cleared > 0 && b.cleared < 1){
+        b.cleared = Math.max(0, b.cleared - 0.004);
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+
+  host.addEventListener('pointermove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = e.clientX - rect.left;
+    pointer.y = e.clientY - rect.top;
+    pointer.hover = true;
+  });
+  host.addEventListener('pointerleave', () => { pointer.hover = false; });
+  host.addEventListener('pointerenter', () => { pointer.hover = true; });
+
+  resize();
+  draw();
+  window.addEventListener('resize', () => { resize(); });
+  return { reset: () => { buildSnow(); } };
+}
+
+// ===== 3) Existing approval page logic (unchanged API behavior) =====
 async function load(){
   const r = await fetch('/api/proposals'); const d = await r.json();
   const el = document.getElementById('app');
-  if(!d.proposals || !d.proposals.length){ el.innerHTML = '<p>No proposals (quiet by default — no threshold crossed).</p>'; return; }
+  if(!d.proposals || !d.proposals.length){
+    el.innerHTML = '<div class="card"><p>No proposals (quiet by default — no threshold crossed).</p></div>';
+    return;
+  }
   el.innerHTML = d.proposals.map(p => `
-    <div class="card">
-      <h2>${p.alert_type} — ${p.district} (${p.district_mr || ''}) — ${p.date}</h2>
-      <span class="badge ${p.simulated?'sim':'real'}">${p.label}</span>
-      <span class="badge ${p.freshness.banner}">Freshness: ${p.freshness.age_days}d old (${p.freshness.banner}/${p.freshness.confidence})</span>
-      <span class="badge" style="background:#334155">Approval: ${p.approval_status}</span>
-      <p><b>Advisory says:</b> ${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}); min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C. ${p.advisory_says.text}</p>
-      <p><b>Forecast now says:</b> ${p.forecast_now_says.source}, ${p.date} min <b>${p.forecast_now_says.min_temp_c}°C</b> (threshold ${p.threshold_c}°C, agrees=${p.forecast_now_says.agrees_with_advisory})</p>
-      <p><b>Dry-run:</b> This will go to <b>${p.sample_recipients} sample farmers/groups</b>. Advisory is ${p.freshness.age_days} days old. Forecast says ${p.forecast_now_says.min_temp_c}°C vs threshold ${p.threshold_c}°C.</p>
-      <pre>${p.message_mr}</pre>
-      <button class="approve" onclick="act('/api/approve','${p.proposal_id}')">Approve (7 days, max 5 sends)</button>
-      <button class="send" onclick="act('/api/send','${p.proposal_id}')">Send Sample Alert (1 group)</button>
-      <button class="revoke" onclick="act('/api/revoke','${p.proposal_id}')">Revoke Approval</button>
-      <div id="res-${CSS.escape(p.proposal_id)}" class="small"></div>
+    <div class="card ${p.simulated ? 'sim-card' : 'real-card'} snow-cap-host">
+      <canvas class="snowcap"></canvas>
+      <div class="card-head">
+        <h2>${p.alert_type} — ${p.district} (${p.district_mr || ''}) — ${p.date}</h2>
+        <span class="badge ${p.simulated?'sim':'real'}">${p.label}</span>
+        <span class="badge ${p.freshness.banner}">Freshness: ${p.freshness.age_days}d old (${p.freshness.banner}/${p.freshness.confidence})</span>
+        <span class="badge gray">Approval: ${p.approval_status}</span>
+      </div>
+
+      <div class="marathi-box">
+        <div class="marathi-label">🗣️ मराठी संदेश (Main Alert)</div>
+        <p class="marathi-text">${p.message_mr}</p>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <h3>Advisory says (official source)</h3>
+          <p>${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}); min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${p.advisory_says.text}</p>
+        </div>
+        <div class="panel">
+          <h3>Forecast now says (live)</h3>
+          <p>${p.forecast_now_says.source}, ${p.date} min <b>${p.forecast_now_says.min_temp_c}°C</b><br>Threshold ${p.threshold_c}°C · agrees = ${p.forecast_now_says.agrees_with_advisory}</p>
+        </div>
+      </div>
+
+      <div class="dry-run">
+        <b>Dry-run:</b> This will go to <b>${p.sample_recipients} sample farmers/groups</b>.
+        Advisory is ${p.freshness.age_days} days old. Forecast says ${p.forecast_now_says.min_temp_c}°C vs threshold ${p.threshold_c}°C.
+        <br><span style="opacity:.85">No chemical doses included. Human approval required before send.</span>
+      </div>
+
+      <div class="actions">
+        <button class="approve" onclick="act('/api/approve','${p.proposal_id}')">Approve (7 days, max 5 sends)</button>
+        <button class="send" onclick="act('/api/send','${p.proposal_id}')">Send Sample Alert (1 group)</button>
+        <button class="revoke" onclick="act('/api/revoke','${p.proposal_id}')">Revoke Approval</button>
+      </div>
+      <div id="res-${CSS.escape(p.proposal_id)}" class="result"></div>
     </div>`).join('');
+
+  // attach interactive snow caps to newly rendered cards
+  document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
 }
+
 async function act(path, id){
   const group = 'sample_group_1';
-  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({proposal_id:id, group})});
+  const r = await fetch(path, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({proposal_id:id, group})
+  });
   const d = await r.json();
-  document.getElementById('res-'+CSS.escape(id)).textContent = JSON.stringify(d);
+  const el = document.getElementById('res-'+CSS.escape(id));
+  if(el) el.textContent = JSON.stringify(d);
   await load();
 }
+
 load();
 </script></body></html>"""
-
 
 def lambda_handler(event, context):
     method = event.get("requestContext", {}).get("http", {}).get("method") or event.get("httpMethod") or "GET"
