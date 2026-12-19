@@ -24,7 +24,6 @@ THRESHOLDS = {"aphid_risk": 15.0, "cold_night_livestock": 10.0, "severe_cold": 7
 
 
 def _decimal_to_num(obj):
-    """Recursively convert DynamoDB Decimal objects to int/float for JSON."""
     if isinstance(obj, Decimal):
         return int(obj) if obj % 1 == 0 else float(obj)
     if isinstance(obj, dict):
@@ -69,7 +68,6 @@ def _approval_status(ap):
 
 
 def _forecast_confirms(proposal):
-    """Re-check forecast for the proposal date. Simulated demo proposals are allowed with label."""
     if proposal.get("simulated"):
         return True, "SIMULATED_DEMO_ALLOWED"
     try:
@@ -143,7 +141,6 @@ def api_send(body):
         _put_audit("SEND_BLOCKED", {"approval_id": proposal_id, "reason": st, "group": group})
         return {"status": "blocked", "reason": st}, 200
 
-    # Scope check: exact alert_type + district + template
     if ap["alert_type"] != proposal["alert_type"] or ap["district"] != proposal["district"]:
         _put_audit("SEND_BLOCKED", {"approval_id": proposal_id, "reason": "SCOPE_MISMATCH", "group": group})
         return {"status": "blocked", "reason": "SCOPE_MISMATCH"}, 200
@@ -330,9 +327,43 @@ button.action:active{transform:translateY(0)}
   position:absolute; left:12px; right:12px; top:-8px; height:26px;
   width:calc(100% - 24px); pointer-events:none; z-index:3;
 }
+/* Big 8-second center popup */
+.toast{
+  position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96);
+  z-index:9999; min-width:340px; max-width:min(760px, 92vw);
+  padding:24px 26px; border-radius:20px;
+  background:rgba(6,18,36,.97); color:#f8fafc;
+  border:2.5px solid #38bdf8; box-shadow:0 28px 90px rgba(0,0,0,.72);
+  opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
+  font-family:'Inter','Noto Sans Devanagari',sans-serif;
+}
+.toast.show{opacity:1; transform:translate(-50%,-50%) scale(1); pointer-events:auto}
+.toast.ok{border-color:#22c55e; box-shadow:0 28px 90px rgba(34,197,94,.35)}
+.toast.warn{border-color:#f59e0b; box-shadow:0 28px 90px rgba(245,158,11,.35)}
+.toast.err{border-color:#ef4444; box-shadow:0 28px 90px rgba(239,68,68,.35)}
+.toast h3{margin:0 0 10px; font-size:1.45rem; font-weight:800; display:flex; align-items:center; gap:10px}
+.toast p{margin:0; font-size:1.08rem; line-height:1.55; color:#e2e8f0}
+.toast pre{
+  margin:14px 0 0; padding:12px 14px; border-radius:12px;
+  background:rgba(2,6,23,.75); border:1px solid rgba(148,163,184,.25);
+  font-size:.88rem; line-height:1.45; color:#bae6fd; white-space:pre-wrap; word-break:break-word;
+}
+.toast-close{
+  position:absolute; top:12px; right:14px; background:transparent; border:0;
+  color:#94a3b8; font-size:1.2rem; cursor:pointer; font-weight:800;
+}
+.toast-close:hover{color:#fff}
 @media (prefers-reduced-motion: reduce){ #snow{display:none} }
 </style></head><body>
 <canvas id="snow" aria-hidden="true"></canvas>
+
+<!-- 8-second popup -->
+<div id="toast" class="toast" role="alert" aria-live="assertive">
+  <button class="toast-close" type="button" onclick="hideToast()">✕</button>
+  <h3 id="toastTitle"></h3>
+  <p id="toastBody"></p>
+  <pre id="toastRaw" style="display:none"></pre>
+</div>
 
 <div class="wrap">
   <div class="hero snow-cap-host">
@@ -353,13 +384,11 @@ button.action:active{transform:translateY(0)}
   <div id="app" style="margin-top:6px">Loading proposals...</div>
 
   <div class="footer">
-    <span id="footerText">Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins). Demo data labelled REAL DATA / SIMULATED.</span><br>
-    <span id="footerSub">Interactive winter snow — move cursor over the snow cap or flakes to clear them.</span>
+    <span id="footerText">Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins)</span>
   </div>
 </div>
 
 <script>
-// ===== i18n dictionary =====
 const I18N = {
   en: {
     langBtn: "🌐 मराठीत पहा",
@@ -372,14 +401,14 @@ const I18N = {
     footerSub: "Interactive winter snow — move cursor over the snow cap or flakes to clear them.",
     loading: "Loading proposals...",
     noProposals: "No proposals (quiet by default — no threshold crossed).",
-    realData: "REAL DATA",
+    realData: "Based on latest forecast",
     simulated: "SIMULATED / FAULT SWITCH (demo only)",
     freshness: "Freshness",
-    daysOld: "d old",
+    daysOld: " days old",
     approvalLabel: "Approval",
     marathiBoxLabel: "🗣️ Marathi Alert Message (Main)",
     advisoryTitle: "Advisory says (official source)",
-    forecastTitle: "Forecast now says (live)",
+    forecastTitle: "Forecast says (live)",
     minTemp: "min",
     threshold: "Threshold",
     agrees: "agrees",
@@ -391,17 +420,24 @@ const I18N = {
     forecastSays: "Forecast says",
     vsThreshold: "vs threshold",
     noChemical: "No chemical doses included. Human approval required before send.",
-    approveBtn: "Approve (7 days, max 5 sends)",
-    sendBtn: "Send Sample Alert (1 group)",
+    approveBtn: "Approve",
+    sendBtn: "Send Alert",
     revokeBtn: "Revoke Approval",
     statusMap: {NOT_APPROVED:"NOT_APPROVED", ACTIVE:"ACTIVE", REVOKED:"REVOKED", EXPIRED:"EXPIRED", MAX_SENDS_REACHED:"MAX_SENDS_REACHED"},
-    bannerMap: {green:"green", yellow:"yellow", red:"red"},
-    confMap: {high:"high", medium:"medium", low:"low"},
-    resultPrefix: "Response: "
+    toastApproveTitle: "✅ Approved",
+    toastApproveBody: "Scoped approval active for 7 days (max 5 sends).",
+    toastSentTitle: "📬 Alert Sent",
+    toastSentBody: "SNS email sent successfully.",
+    toastAlreadyTitle: "⚠️ Already Sent",
+    toastAlreadyBody: "Duplicate blocked by idempotency key.",
+    toastBlockedTitle: "⛔ Send Blocked",
+    toastRevokeTitle: "🛑 Approval Revoked",
+    toastRevokeBody: "All future sends are now blocked.",
+    toastErrorTitle: "❌ Error"
   },
   mr: {
     langBtn: "🌐 View in English",
-    heroTitle: "❄️ थंड सल्ला — समन्वयक मंजुरी",
+    heroTitle: "❄️ थंड सलाह — समन्वयक मंजुरी",
     heroSub: "सल्ला स्रोत: MPKV राहुरी (AMFU धुळे). हवामान अंदाज: Open-Meteo. सर्व शेतकरी गट/प्राप्तकर्ते नमुना (सिम्युलेटेड) आहेत. कोणताही संदेश पाठवण्यापूर्वी मानवी मंजुरी आवश्यक. औषधाची मात्रा संदेशात समाविष्ट नाही.",
     pillLoc: "📍 शिरपूर / धुळे (महाराष्ट्र)",
     pillThr: "🌾 रब्बी ज्वारी मावा किडी धोका मर्यादा < १५°C",
@@ -410,14 +446,14 @@ const I18N = {
     footerSub: "परस्परसंवादी हिवाळी बर्फ — बर्फ हटवण्यासाठी कर्सर बर्फाच्या थरावर किंवा बर्फाच्या कणांवर न्या.",
     loading: "प्रस्ताव लोड होत आहेत...",
     noProposals: "कोणतेही प्रस्ताव नाहीत (डिफॉल्टनुसार शांत — कोणतीही मर्यादा ओलांडली नाही).",
-    realData: "वास्तविक डेटा",
+    realData: "नवीनतम हवामान अंदाजावर आधारित",
     simulated: "सिम्युलेटेड / फॉल्ट स्विच (फक्त डेमो)",
     freshness: "ताजेपणा",
-    daysOld: "दिवस जुना",
+    daysOld: " दिवस जुने",
     approvalLabel: "मंजुरी",
     marathiBoxLabel: "🗣️ मराठी संदेश (मुख्य अलर्ट)",
     advisoryTitle: "अधिकृत सल्ला काय सांगतो?",
-    forecastTitle: "हवामान अंदाज आता काय सांगतो?",
+    forecastTitle: "हवामान अंदाज काय सांगतो?",
     minTemp: "किमान",
     threshold: "मर्यादा",
     agrees: "सहमत",
@@ -429,19 +465,25 @@ const I18N = {
     forecastSays: "हवामान अंदाज",
     vsThreshold: "विरुद्ध मर्यादा",
     noChemical: "औषधाची मात्रा समाविष्ट नाही. पाठवण्यापूर्वी मानवी मंजुरी आवश्यक.",
-    approveBtn: "मंजूर करा (७ दिवस, जास्तीत जास्त ५ मेसेज)",
-    sendBtn: "नमुना अलर्ट पाठवा (१ गट)",
+    approveBtn: "मंजूर करा",
+    sendBtn: "अलर्ट पाठवा",
     revokeBtn: "मंजुरी रद्द करा",
     statusMap: {NOT_APPROVED:"मंजुरी नाही", ACTIVE:"सक्रिय", REVOKED:"रद्द", EXPIRED:"मुदत संपली", MAX_SENDS_REACHED:"जास्तीत जास्त पाठवणे झाले"},
-    bannerMap: {green:"हिरवा", yellow:"पिवळा", red:"लाल"},
-    confMap: {high:"उच्च", medium:"मध्यम", low:"कमी"},
-    resultPrefix: "प्रतिसाद: "
+    toastApproveTitle: "✅ मंजूर",
+    toastApproveBody: "७ दिवसांसाठी मर्यादित मंजुरी सक्रिय (जास्तीत जास्त ५ मेसेज).",
+    toastSentTitle: "📬 अलर्ट पाठवला",
+    toastSentBody: "SNS ईमेल यशस्वीरित्या पाठवला.",
+    toastAlreadyTitle: "⚠️ आधीच पाठवलेला",
+    toastAlreadyBody: "Idempotency key मुळे डुप्लिकेट रोखले.",
+    toastBlockedTitle: "⛔ पाठवणे थांबवले",
+    toastRevokeTitle: "🛑 मंजुरी रद्द",
+    toastRevokeBody: "पुढील सर्व मेसेज आता थांबवले आहेत.",
+    toastErrorTitle: "❌ त्रुटी"
   }
 };
 
 let LANG = localStorage.getItem('ts_lang') || 'en';
 if(!I18N[LANG]) LANG = 'en';
-
 function t(k){ return (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k; }
 
 const MR_ADVISORY_BY_TYPE = {
@@ -467,18 +509,33 @@ function mrAdvisoryText(p){
   if(MR_ADVISORY_BY_TYPE[p.alert_type]) return MR_ADVISORY_BY_TYPE[p.alert_type];
   return "अधिकृत कृषी सल्ला पत्रकातील माहिती; तपशीलासाठी पत्रक पहा.";
 }
+function statusText(s){ return (I18N[LANG].statusMap && I18N[LANG].statusMap[s]) || s; }
 
-function statusText(s){
-  return (I18N[LANG].statusMap && I18N[LANG].statusMap[s]) || s;
+// Big 8-second popup
+let toastTimer = null;
+function showToast(title, body, kind, raw){
+  const el = document.getElementById('toast');
+  el.className = 'toast show ' + (kind || 'ok');
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastBody').textContent = body || '';
+  const rawEl = document.getElementById('toastRaw');
+  if(raw){
+    rawEl.style.display = 'block';
+    rawEl.textContent = JSON.stringify(raw, null, 2);
+  } else {
+    rawEl.style.display = 'none';
+    rawEl.textContent = '';
+  }
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { hideToast(); }, 8000);
 }
-function bannerText(b){
-  return (I18N[LANG].bannerMap && I18N[LANG].bannerMap[b]) || b;
-}
-function confText(c){
-  return (I18N[LANG].confMap && I18N[LANG].confMap[c]) || c;
+function hideToast(){
+  const el = document.getElementById('toast');
+  if(el) el.classList.remove('show');
+  if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; }
 }
 
-// ===== realistic snowfall + interactive melt near cursor =====
+// realistic snowfall
 (function(){
   const canvas = document.getElementById('snow');
   const ctx = canvas.getContext('2d');
@@ -490,7 +547,6 @@ function confText(c){
     H = canvas.height = window.innerHeight;
     init();
   }
-
   function init(){
     const density = Math.min(140, Math.max(70, Math.floor((W * H) / 14000)));
     flakes = [];
@@ -510,7 +566,6 @@ function confText(c){
       });
     }
   }
-
   function draw(){
     ctx.clearRect(0, 0, W, H);
     for(const f of flakes){
@@ -525,18 +580,14 @@ function confText(c){
       } else {
         f.melt = Math.max(0, f.melt - 0.035);
       }
-
       f.wobble += f.wobbleSpeed;
       f.x += f.drift + Math.sin(f.wobble) * 0.18;
       f.y += f.speed * (1 - f.melt * 0.8);
-
       if(f.y > H + 12){ f.y = -12; f.x = Math.random() * W; f.melt = 0; }
       if(f.x < -12) f.x = W + 12;
       if(f.x > W + 12) f.x = -12;
-
       const a = f.alpha * (1 - f.melt * 0.9);
       if(a <= 0.02) continue;
-
       if(f.depth > 0.55){
         ctx.save();
         ctx.shadowColor = 'rgba(224,242,254,0.55)';
@@ -555,7 +606,6 @@ function confText(c){
     }
     requestAnimationFrame(draw);
   }
-
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', (e) => {
     pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
@@ -564,27 +614,23 @@ function confText(c){
   window.addEventListener('pointerdown', (e) => {
     pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
   });
-
   resize();
   draw();
 })();
 
-// ===== interactive snow caps =====
+// interactive snow caps
 function setupSnowCap(host){
   const canvas = host.querySelector('.snowcap');
   if(!canvas) return;
   const ctx = canvas.getContext('2d');
-  let w = 0, h = 0;
-  let snowPixels = [];
+  let w = 0, h = 0, snowPixels = [];
   const pointer = { x: -9999, y: -9999, hover: false };
-
   function resize(){
     const rect = host.getBoundingClientRect();
     w = canvas.width = Math.max(160, Math.floor(rect.width - 24));
     h = canvas.height = 26;
     buildSnow();
   }
-
   function buildSnow(){
     snowPixels = [];
     let x = 0;
@@ -601,7 +647,6 @@ function setupSnowCap(host){
       x += segW * 0.78;
     }
   }
-
   function draw(){
     ctx.clearRect(0, 0, w, h);
     ctx.save();
@@ -614,13 +659,10 @@ function setupSnowCap(host){
       ctx.fill();
     }
     ctx.restore();
-
     if(pointer.hover){
       for(const b of snowPixels){
         const d = Math.hypot(b.x - pointer.x, b.y - pointer.y);
-        if(d < 55){
-          b.cleared = Math.min(1, b.cleared + 0.14);
-        }
+        if(d < 55) b.cleared = Math.min(1, b.cleared + 0.14);
       }
     }
     for(const b of snowPixels){
@@ -630,7 +672,6 @@ function setupSnowCap(host){
     }
     requestAnimationFrame(draw);
   }
-
   host.addEventListener('pointermove', (e) => {
     const rect = canvas.getBoundingClientRect();
     pointer.x = e.clientX - rect.left;
@@ -639,13 +680,11 @@ function setupSnowCap(host){
   });
   host.addEventListener('pointerleave', () => { pointer.hover = false; });
   host.addEventListener('pointerenter', () => { pointer.hover = true; });
-
   resize();
   draw();
   window.addEventListener('resize', () => { resize(); });
 }
 
-// ===== render proposals =====
 async function load(){
   const r = await fetch('/api/proposals'); const d = await r.json();
   const el = document.getElementById('app');
@@ -655,19 +694,14 @@ async function load(){
     return;
   }
   el.innerHTML = d.proposals.map(p => {
-    const freshnessTxt = LANG === 'mr'
-      ? `${t('freshness')}: ${p.freshness.age_days} ${t('daysOld')} (${bannerText(p.freshness.banner)}/${confText(p.freshness.confidence)})`
-      : `${t('freshness')}: ${p.freshness.age_days}${t('daysOld')} (${bannerText(p.freshness.banner)}/${confText(p.freshness.confidence)})`;
-
+    const freshnessTxt = `${p.freshness.age_days}${t('daysOld')}`;
     const labelTxt = p.simulated ? t('simulated') : t('realData');
 
     const advisoryBody = LANG === 'mr'
       ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}); तापमान श्रेणी ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${mrAdvisoryText(p)}`
       : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}); min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${p.advisory_says.text}`;
 
-    const forecastBody = LANG === 'mr'
-      ? `${p.forecast_now_says.source}, ${p.date} ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b><br>${t('threshold')} ${p.threshold_c}°C · ${t('agrees')} = ${p.forecast_now_says.agrees_with_advisory}`
-      : `${p.forecast_now_says.source}, ${p.date} ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b><br>${t('threshold')} ${p.threshold_c}°C · ${t('agrees')} = ${p.forecast_now_says.agrees_with_advisory}`;
+    const forecastBody = `${p.forecast_now_says.source}, ${p.date} ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b><br>${t('threshold')} ${p.threshold_c}°C · ${t('agrees')} = ${p.forecast_now_says.agrees_with_advisory}`;
 
     const dryRunTxt = LANG === 'mr'
       ? `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C.<br><span style="opacity:.85">${t('noChemical')}</span>`
@@ -722,11 +756,24 @@ async function act(path, id){
   });
   const d = await r.json();
   const el = document.getElementById('res-'+CSS.escape(id));
-  if(el) el.textContent = t('resultPrefix') + JSON.stringify(d);
+  if(el) el.textContent = '';
+
+  if(path.includes('approve')){
+    if(d.status === 'approved') showToast(t('toastApproveTitle'), t('toastApproveBody'), 'ok', d);
+    else showToast(t('toastErrorTitle'), d.error || 'Approve failed', 'err', d);
+  } else if(path.includes('send')){
+    if(d.status === 'sent') showToast(t('toastSentTitle'), t('toastSentBody') + ' ' + (d.idempotency_key || ''), 'ok', d);
+    else if(d.status === 'already_sent') showToast(t('toastAlreadyTitle'), t('toastAlreadyBody'), 'warn', d);
+    else if(d.status === 'blocked') showToast(t('toastBlockedTitle'), 'Reason: ' + (d.reason || ''), 'err', d);
+    else showToast(t('toastErrorTitle'), JSON.stringify(d), 'warn', d);
+  } else if(path.includes('revoke')){
+    showToast(t('toastRevokeTitle'), t('toastRevokeBody'), 'warn', d);
+  } else {
+    showToast('Response', JSON.stringify(d), 'ok', d);
+  }
   await load();
 }
 
-// language toggle
 document.getElementById('langBtn').addEventListener('click', () => {
   LANG = (LANG === 'en') ? 'mr' : 'en';
   localStorage.setItem('ts_lang', LANG);
@@ -734,11 +781,11 @@ document.getElementById('langBtn').addEventListener('click', () => {
   load();
 });
 
-// init
 applyStaticLang();
 document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
 load();
 </script></body></html>"""
+
 
 def lambda_handler(event, context):
     method = event.get("requestContext", {}).get("http", {}).get("method") or event.get("httpMethod") or "GET"
