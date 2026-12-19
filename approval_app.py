@@ -13,7 +13,7 @@ BUCKET = os.environ.get("BUCKET_NAME", "thand-salah-data-arsalan-2026")
 TOPIC_ARN = os.environ.get("TOPIC_ARN", "")
 APPROVALS_TABLE = os.environ.get("APPROVALS_TABLE", "thand-salah-approvals")
 SENDS_TABLE = os.environ.get("SENDS_TABLE", "thand-salah-sends")
-BULLETIN_KEY = os.environ.get("BULLETIN_KEY", "parsed-json/marathi dec 15.json")
+BULLETIN_KEY = os.environ.get("BULLETIN_KEY", "parsed-json/dhule_latest_mr.json")
 FORECAST_KEY = "forecast/latest.json"
 PROPOSALS_KEY = "proposals/latest.json"
 
@@ -43,7 +43,8 @@ def _put_audit(event_type, details):
     key = f"audit/ledger/event-{ts.strftime('%Y%m%dT%H%M%S%fZ')}-{event_type.lower()}.json"
     record = {"event_time": ts.isoformat(), "event_type": event_type, "details": details}
     s3.put_object(
-        Bucket=BUCKET, Key=key,
+        Bucket=BUCKET,
+        Key=key,
         Body=json.dumps(record, ensure_ascii=False, default=str).encode("utf-8"),
         ContentType="application/json",
     )
@@ -176,10 +177,18 @@ def api_send(body):
         msg_id = r.get("MessageId")
     now = datetime.now(timezone.utc).isoformat()
     sends_tbl.put_item(Item={
-        "idempotency_key": idem_key, "proposal_id": proposal_id, "approval_id": proposal_id,
-        "district": proposal["district"], "alert_type": proposal["alert_type"], "date": proposal["date"],
-        "group": group, "sent_at": now, "channel": "SNS_EMAIL", "simulated": bool(proposal.get("simulated")),
-        "message_id": msg_id or "", "trigger_check": why,
+        "idempotency_key": idem_key,
+        "proposal_id": proposal_id,
+        "approval_id": proposal_id,
+        "district": proposal["district"],
+        "alert_type": proposal["alert_type"],
+        "date": proposal["date"],
+        "group": group,
+        "sent_at": now,
+        "channel": "SNS_EMAIL",
+        "simulated": bool(proposal.get("simulated")),
+        "message_id": msg_id or "",
+        "trigger_check": why,
     })
     try:
         approvals_tbl.update_item(
@@ -327,7 +336,6 @@ button.action:active{transform:translateY(0)}
   position:absolute; left:12px; right:12px; top:-8px; height:26px;
   width:calc(100% - 24px); pointer-events:none; z-index:3;
 }
-/* Big 8-second center popup */
 .toast{
   position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96);
   z-index:9999; min-width:340px; max-width:min(760px, 92vw);
@@ -357,7 +365,6 @@ button.action:active{transform:translateY(0)}
 </style></head><body>
 <canvas id="snow" aria-hidden="true"></canvas>
 
-<!-- 8-second popup -->
 <div id="toast" class="toast" role="alert" aria-live="assertive">
   <button class="toast-close" type="button" onclick="hideToast()">✕</button>
   <h3 id="toastTitle"></h3>
@@ -397,13 +404,10 @@ const I18N = {
     pillLoc: "📍 Shirpur / Dhule (Maharashtra)",
     pillThr: "🌾 Rabi Jowar aphid risk threshold < 15°C",
     pillScope: "🛡️ Scoped approval · 7 days · max 5 sends",
-    footerText: "Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins). Demo data labelled REAL DATA / SIMULATED.",
-    footerSub: "Interactive winter snow — move cursor over the snow cap or flakes to clear them.",
-    loading: "Loading proposals...",
+    footerText: "Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins)",
     noProposals: "No proposals (quiet by default — no threshold crossed).",
     realData: "Based on latest forecast",
     simulated: "SIMULATED / FAULT SWITCH (demo only)",
-    freshness: "Freshness",
     daysOld: " days old",
     approvalLabel: "Approval",
     marathiBoxLabel: "🗣️ Marathi Alert Message (Main)",
@@ -437,18 +441,15 @@ const I18N = {
   },
   mr: {
     langBtn: "🌐 View in English",
-    heroTitle: "❄️ थंड सलाह — समन्वयक मंजुरी",
+    heroTitle: "❄️ थंड सल्ला — समन्वयक मंजुरी",
     heroSub: "सल्ला स्रोत: MPKV राहुरी (AMFU धुळे). हवामान अंदाज: Open-Meteo. सर्व शेतकरी गट/प्राप्तकर्ते नमुना (सिम्युलेटेड) आहेत. कोणताही संदेश पाठवण्यापूर्वी मानवी मंजुरी आवश्यक. औषधाची मात्रा संदेशात समाविष्ट नाही.",
     pillLoc: "📍 शिरपूर / धुळे (महाराष्ट्र)",
     pillThr: "🌾 रब्बी ज्वारी मावा किडी धोका मर्यादा < १५°C",
     pillScope: "🛡️ मर्यादित मंजुरी · ७ दिवस · जास्तीत जास्त ५ मेसेज",
-    footerText: "श्रेय: Open-Meteo (हवामान अंदाज) • MPKV राहुरी (कृषी सल्ला पत्रके). डेमो डेटा 'वास्तविक' / 'सिम्युलेटेड' असा स्पष्टपणे दर्शविला आहे.",
-    footerSub: "परस्परसंवादी हिवाळी बर्फ — बर्फ हटवण्यासाठी कर्सर बर्फाच्या थरावर किंवा बर्फाच्या कणांवर न्या.",
-    loading: "प्रस्ताव लोड होत आहेत...",
+    footerText: "श्रेय: Open-Meteo (हवामान अंदाज) • MPKV राहुरी (कृषी सल्ला पत्रके)",
     noProposals: "कोणतेही प्रस्ताव नाहीत (डिफॉल्टनुसार शांत — कोणतीही मर्यादा ओलांडली नाही).",
     realData: "नवीनतम हवामान अंदाजावर आधारित",
     simulated: "सिम्युलेटेड / फॉल्ट स्विच (फक्त डेमो)",
-    freshness: "ताजेपणा",
     daysOld: " दिवस जुने",
     approvalLabel: "मंजुरी",
     marathiBoxLabel: "🗣️ मराठी संदेश (मुख्य अलर्ट)",
@@ -495,14 +496,19 @@ const MR_ADVISORY_BY_TYPE = {
 function applyStaticLang(){
   document.documentElement.lang = LANG === 'mr' ? 'mr' : 'en';
   document.body.classList.toggle('lang-mr', LANG === 'mr');
-  document.getElementById('langBtn').textContent = t('langBtn');
-  document.getElementById('heroTitle').textContent = t('heroTitle');
-  document.getElementById('heroSub').textContent = t('heroSub');
-  document.getElementById('pillLoc').textContent = t('pillLoc');
-  document.getElementById('pillThr').textContent = t('pillThr');
-  document.getElementById('pillScope').textContent = t('pillScope');
-  document.getElementById('footerText').textContent = t('footerText');
-  document.getElementById('footerSub').textContent = t('footerSub');
+
+  const setText = (id, key) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(key);
+  };
+
+  setText('langBtn', 'langBtn');
+  setText('heroTitle', 'heroTitle');
+  setText('heroSub', 'heroSub');
+  setText('pillLoc', 'pillLoc');
+  setText('pillThr', 'pillThr');
+  setText('pillScope', 'pillScope');
+  setText('footerText', 'footerText');
 }
 
 function mrAdvisoryText(p){
@@ -511,7 +517,6 @@ function mrAdvisoryText(p){
 }
 function statusText(s){ return (I18N[LANG].statusMap && I18N[LANG].statusMap[s]) || s; }
 
-// Big 8-second popup
 let toastTimer = null;
 function showToast(title, body, kind, raw){
   const el = document.getElementById('toast');
@@ -535,7 +540,6 @@ function hideToast(){
   if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; }
 }
 
-// realistic snowfall
 (function(){
   const canvas = document.getElementById('snow');
   const ctx = canvas.getContext('2d');
@@ -618,7 +622,6 @@ function hideToast(){
   draw();
 })();
 
-// interactive snow caps
 function setupSnowCap(host){
   const canvas = host.querySelector('.snowcap');
   if(!canvas) return;
@@ -686,92 +689,97 @@ function setupSnowCap(host){
 }
 
 async function load(){
-  const r = await fetch('/api/proposals'); const d = await r.json();
-  const el = document.getElementById('app');
-  if(!d.proposals || !d.proposals.length){
-    el.innerHTML = '<div class="card"><p>' + t('noProposals') + '</p></div>';
+  try {
+    const r = await fetch('/api/proposals');
+    const d = await r.json();
+    const el = document.getElementById('app');
+    if(!d.proposals || !d.proposals.length){
+      el.innerHTML = '<div class="card"><p>' + t('noProposals') + '</p></div>';
+      document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
+      return;
+    }
+    el.innerHTML = d.proposals.map(p => {
+      const freshnessTxt = `${p.freshness.age_days}${t('daysOld')}`;
+      const labelTxt = p.simulated ? t('simulated') : t('realData');
+
+      const advisoryBody = LANG === 'mr'
+        ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}); तापमान श्रेणी ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${mrAdvisoryText(p)}`
+        : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}); min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${p.advisory_says.text}`;
+
+      const forecastBody = `${p.forecast_now_says.source}, ${p.date} ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b><br>${t('threshold')} ${p.threshold_c}°C · ${t('agrees')} = ${p.forecast_now_says.agrees_with_advisory}`;
+
+      const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C.<br><span style="opacity:.85">${t('noChemical')}</span>`;
+
+      return `
+      <div class="card ${p.simulated ? 'sim-card' : 'real-card'} snow-cap-host">
+        <canvas class="snowcap"></canvas>
+        <div class="card-head">
+          <h2>${p.alert_type} — ${p.district} (${p.district_mr || ''}) — ${p.date}</h2>
+          <span class="badge ${p.simulated?'sim':'real'}">${labelTxt}</span>
+          <span class="badge ${p.freshness.banner}">${freshnessTxt}</span>
+          <span class="badge gray">${t('approvalLabel')}: ${statusText(p.approval_status)}</span>
+        </div>
+
+        <div class="marathi-box">
+          <div class="marathi-label">${t('marathiBoxLabel')}</div>
+          <p class="marathi-text">${p.message_mr}</p>
+        </div>
+
+        <div class="grid">
+          <div class="panel">
+            <h3>${t('advisoryTitle')}</h3>
+            <p>${advisoryBody}</p>
+          </div>
+          <div class="panel">
+            <h3>${t('forecastTitle')}</h3>
+            <p>${forecastBody}</p>
+          </div>
+        </div>
+
+        <div class="dry-run">${dryRunTxt}</div>
+
+        <div class="actions">
+          <button class="action approve" onclick="act('/api/approve','${p.proposal_id}')">${t('approveBtn')}</button>
+          <button class="action send" onclick="act('/api/send','${p.proposal_id}')">${t('sendBtn')}</button>
+          <button class="action revoke" onclick="act('/api/revoke','${p.proposal_id}')">${t('revokeBtn')}</button>
+        </div>
+        <div id="res-${CSS.escape(p.proposal_id)}" class="result"></div>
+      </div>`;
+    }).join('');
+
     document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
-    return;
+  } catch (e) {
+    const el = document.getElementById('app');
+    if (el) el.innerHTML = '<div class="card"><p>Failed to load proposals: ' + e + '</p></div>';
   }
-  el.innerHTML = d.proposals.map(p => {
-    const freshnessTxt = `${p.freshness.age_days}${t('daysOld')}`;
-    const labelTxt = p.simulated ? t('simulated') : t('realData');
-
-    const advisoryBody = LANG === 'mr'
-      ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}); तापमान श्रेणी ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${mrAdvisoryText(p)}`
-      : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}); min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${p.advisory_says.text}`;
-
-    const forecastBody = `${p.forecast_now_says.source}, ${p.date} ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b><br>${t('threshold')} ${p.threshold_c}°C · ${t('agrees')} = ${p.forecast_now_says.agrees_with_advisory}`;
-
-    const dryRunTxt = LANG === 'mr'
-      ? `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C.<br><span style="opacity:.85">${t('noChemical')}</span>`
-      : `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C.<br><span style="opacity:.85">${t('noChemical')}</span>`;
-
-    return `
-    <div class="card ${p.simulated ? 'sim-card' : 'real-card'} snow-cap-host">
-      <canvas class="snowcap"></canvas>
-      <div class="card-head">
-        <h2>${p.alert_type} — ${p.district} (${p.district_mr || ''}) — ${p.date}</h2>
-        <span class="badge ${p.simulated?'sim':'real'}">${labelTxt}</span>
-        <span class="badge ${p.freshness.banner}">${freshnessTxt}</span>
-        <span class="badge gray">${t('approvalLabel')}: ${statusText(p.approval_status)}</span>
-      </div>
-
-      <div class="marathi-box">
-        <div class="marathi-label">${t('marathiBoxLabel')}</div>
-        <p class="marathi-text">${p.message_mr}</p>
-      </div>
-
-      <div class="grid">
-        <div class="panel">
-          <h3>${t('advisoryTitle')}</h3>
-          <p>${advisoryBody}</p>
-        </div>
-        <div class="panel">
-          <h3>${t('forecastTitle')}</h3>
-          <p>${forecastBody}</p>
-        </div>
-      </div>
-
-      <div class="dry-run">${dryRunTxt}</div>
-
-      <div class="actions">
-        <button class="action approve" onclick="act('/api/approve','${p.proposal_id}')">${t('approveBtn')}</button>
-        <button class="action send" onclick="act('/api/send','${p.proposal_id}')">${t('sendBtn')}</button>
-        <button class="action revoke" onclick="act('/api/revoke','${p.proposal_id}')">${t('revokeBtn')}</button>
-      </div>
-      <div id="res-${CSS.escape(p.proposal_id)}" class="result"></div>
-    </div>`;
-  }).join('');
-
-  document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
 }
 
 async function act(path, id){
-  const group = 'sample_group_1';
-  const r = await fetch(path, {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({proposal_id:id, group})
-  });
-  const d = await r.json();
-  const el = document.getElementById('res-'+CSS.escape(id));
-  if(el) el.textContent = '';
-
-  if(path.includes('approve')){
-    if(d.status === 'approved') showToast(t('toastApproveTitle'), t('toastApproveBody'), 'ok', d);
-    else showToast(t('toastErrorTitle'), d.error || 'Approve failed', 'err', d);
-  } else if(path.includes('send')){
-    if(d.status === 'sent') showToast(t('toastSentTitle'), t('toastSentBody') + ' ' + (d.idempotency_key || ''), 'ok', d);
-    else if(d.status === 'already_sent') showToast(t('toastAlreadyTitle'), t('toastAlreadyBody'), 'warn', d);
-    else if(d.status === 'blocked') showToast(t('toastBlockedTitle'), 'Reason: ' + (d.reason || ''), 'err', d);
-    else showToast(t('toastErrorTitle'), JSON.stringify(d), 'warn', d);
-  } else if(path.includes('revoke')){
-    showToast(t('toastRevokeTitle'), t('toastRevokeBody'), 'warn', d);
-  } else {
-    showToast('Response', JSON.stringify(d), 'ok', d);
+  try {
+    const group = 'sample_group_1';
+    const r = await fetch(path, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({proposal_id:id, group})
+    });
+    const d = await r.json();
+    if(path.includes('approve')){
+      if(d.status === 'approved') showToast(t('toastApproveTitle'), t('toastApproveBody'), 'ok', d);
+      else showToast(t('toastErrorTitle'), d.error || 'Approve failed', 'err', d);
+    } else if(path.includes('send')){
+      if(d.status === 'sent') showToast(t('toastSentTitle'), t('toastSentBody') + ' ' + (d.idempotency_key || ''), 'ok', d);
+      else if(d.status === 'already_sent') showToast(t('toastAlreadyTitle'), t('toastAlreadyBody'), 'warn', d);
+      else if(d.status === 'blocked') showToast(t('toastBlockedTitle'), 'Reason: ' + (d.reason || ''), 'err', d);
+      else showToast(t('toastErrorTitle'), JSON.stringify(d), 'warn', d);
+    } else if(path.includes('revoke')){
+      showToast(t('toastRevokeTitle'), t('toastRevokeBody'), 'warn', d);
+    } else {
+      showToast('Response', JSON.stringify(d), 'ok', d);
+    }
+    await load();
+  } catch (e) {
+    showToast(t('toastErrorTitle'), String(e), 'err', null);
   }
-  await load();
 }
 
 document.getElementById('langBtn').addEventListener('click', () => {
