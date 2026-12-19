@@ -211,7 +211,7 @@ def api_revoke(body):
 
 
 HTML = """<!doctype html>
-<html lang="mr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thand Salah — Coordinator Approval</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -234,6 +234,7 @@ body{
     radial-gradient(900px 500px at 90% 10%, rgba(129,140,248,.16), transparent 55%),
     linear-gradient(180deg, #071426 0%, #0b1c34 45%, #061120 100%);
 }
+body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-serif}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:22px 18px 40px}
 .hero{
@@ -242,6 +243,7 @@ body{
   border:1px solid rgba(186,230,253,.22);
   box-shadow:0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
 }
+.hero-top{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
 .hero h1{
   margin:0 0 8px; font-size:clamp(1.55rem, 3.2vw, 2.35rem); letter-spacing:.2px;
   font-weight:800; color:#f8fafc; text-shadow:0 2px 18px rgba(56,189,248,.28);
@@ -249,10 +251,17 @@ body{
 .hero .sub{margin:0; color:#cbd5e1; font-size:.98rem; line-height:1.55; max-width:920px}
 .winter-pill{
   display:inline-flex; align-items:center; gap:8px; font-size:.8rem; font-weight:700;
-  padding:6px 12px; border-radius:999px; margin-bottom:12px;
+  padding:6px 12px; border-radius:999px;
   background:rgba(56,189,248,.14); border:1px solid rgba(125,211,252,.35); color:#e0f2fe;
   letter-spacing:.4px; text-transform:uppercase;
 }
+.lang-toggle{
+  display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none;
+  padding:8px 14px; border-radius:999px; border:1px solid rgba(125,211,252,.45);
+  background:rgba(8,47,73,.75); color:#e0f2fe; font-weight:800; font-size:.85rem;
+  transition:transform .12s ease, background .12s ease;
+}
+.lang-toggle:hover{transform:translateY(-1px); background:rgba(14,116,144,.65)}
 .meta-strip{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
 .pill{
   font-size:.82rem; padding:7px 12px; border-radius:999px;
@@ -306,12 +315,12 @@ body{
   font-size:.93rem; line-height:1.55; color:#e0f2fe;
 }
 .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
-button{
+button.action{
   padding:12px 18px; border:0; border-radius:12px; cursor:pointer; font-weight:800;
   font-size:.92rem; letter-spacing:.15px; transition:transform .12s ease, box-shadow .12s ease, filter .12s ease;
 }
-button:hover{transform:translateY(-2px); filter:brightness(1.05)}
-button:active{transform:translateY(0)}
+button.action:hover{transform:translateY(-2px); filter:brightness(1.05)}
+button.action:active{transform:translateY(0)}
 .approve{background:linear-gradient(180deg,#4ade80,#16a34a); color:#052e16; box-shadow:0 8px 20px rgba(34,197,94,.28)}
 .send{background:linear-gradient(180deg,#7dd3fc,#0ea5e9); color:#082f49; box-shadow:0 8px 20px rgba(56,189,248,.28)}
 .revoke{background:linear-gradient(180deg,#f87171,#dc2626); color:#fff; box-shadow:0 8px 20px rgba(239,68,68,.25)}
@@ -328,26 +337,148 @@ button:active{transform:translateY(0)}
 <div class="wrap">
   <div class="hero snow-cap-host">
     <canvas class="snowcap"></canvas>
-    <div class="winter-pill">❄️ Winter Hacks · Bharat Builds Tour</div>
-    <h1>❄️ Thand Salah — Coordinator Approval</h1>
-    <p class="sub">Advisory source: MPKV Rahuri (AMFU Dhule). Forecast source: Open-Meteo. All farmer groups / recipients are simulated sample data. Human approval required before any send. No chemical doses included.</p>
+    <div class="hero-top">
+      <div class="winter-pill">❄️ Winter Hacks · Bharat Builds Tour</div>
+      <button id="langBtn" class="lang-toggle" type="button">🌐 मराठीत पहा</button>
+    </div>
+    <h1 id="heroTitle">❄️ Thand Salah — Coordinator Approval</h1>
+    <p class="sub" id="heroSub">Advisory source: MPKV Rahuri (AMFU Dhule). Forecast source: Open-Meteo. All farmer groups / recipients are simulated sample data. Human approval required before any send. No chemical doses included.</p>
     <div class="meta-strip">
-      <span class="pill">📍 Shirpur / Dhule (Maharashtra)</span>
-      <span class="pill">🌾 Rabi Jowar aphid risk threshold &lt; 15°C</span>
-      <span class="pill">🛡️ Scoped approval · 7 days · max 5 sends</span>
+      <span class="pill" id="pillLoc">📍 Shirpur / Dhule (Maharashtra)</span>
+      <span class="pill" id="pillThr">🌾 Rabi Jowar aphid risk threshold &lt; 15°C</span>
+      <span class="pill" id="pillScope">🛡️ Scoped approval · 7 days · max 5 sends</span>
     </div>
   </div>
 
   <div id="app" style="margin-top:6px">Loading proposals...</div>
 
   <div class="footer">
-    Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins). Demo data labelled REAL DATA / SIMULATED.<br>
-    Interactive winter snow — hover/move cursor over the snow cap to clear it.
+    <span id="footerText">Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins). Demo data labelled REAL DATA / SIMULATED.</span><br>
+    <span id="footerSub">Interactive winter snow — move cursor over the snow cap or flakes to clear them.</span>
   </div>
 </div>
 
 <script>
-// ===== 1) Realistic varied snowfall + interactive melt/clear near cursor =====
+// ===== i18n dictionary =====
+const I18N = {
+  en: {
+    langBtn: "🌐 मराठीत पहा",
+    heroTitle: "❄️ Thand Salah — Coordinator Approval",
+    heroSub: "Advisory source: MPKV Rahuri (AMFU Dhule). Forecast source: Open-Meteo. All farmer groups / recipients are simulated sample data. Human approval required before any send. No chemical doses included.",
+    pillLoc: "📍 Shirpur / Dhule (Maharashtra)",
+    pillThr: "🌾 Rabi Jowar aphid risk threshold < 15°C",
+    pillScope: "🛡️ Scoped approval · 7 days · max 5 sends",
+    footerText: "Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins). Demo data labelled REAL DATA / SIMULATED.",
+    footerSub: "Interactive winter snow — move cursor over the snow cap or flakes to clear them.",
+    loading: "Loading proposals...",
+    noProposals: "No proposals (quiet by default — no threshold crossed).",
+    realData: "REAL DATA",
+    simulated: "SIMULATED / FAULT SWITCH (demo only)",
+    freshness: "Freshness",
+    daysOld: "d old",
+    approvalLabel: "Approval",
+    marathiBoxLabel: "🗣️ Marathi Alert Message (Main)",
+    advisoryTitle: "Advisory says (official source)",
+    forecastTitle: "Forecast now says (live)",
+    minTemp: "min",
+    threshold: "Threshold",
+    agrees: "agrees",
+    dryRun: "Dry-run",
+    willGoTo: "This will go to",
+    sampleGroups: "sample farmers/groups.",
+    advisoryIs: "Advisory is",
+    daysOld2: "days old.",
+    forecastSays: "Forecast says",
+    vsThreshold: "vs threshold",
+    noChemical: "No chemical doses included. Human approval required before send.",
+    approveBtn: "Approve (7 days, max 5 sends)",
+    sendBtn: "Send Sample Alert (1 group)",
+    revokeBtn: "Revoke Approval",
+    statusMap: {NOT_APPROVED:"NOT_APPROVED", ACTIVE:"ACTIVE", REVOKED:"REVOKED", EXPIRED:"EXPIRED", MAX_SENDS_REACHED:"MAX_SENDS_REACHED"},
+    bannerMap: {green:"green", yellow:"yellow", red:"red"},
+    confMap: {high:"high", medium:"medium", low:"low"},
+    resultPrefix: "Response: "
+  },
+  mr: {
+    langBtn: "🌐 View in English",
+    heroTitle: "❄️ थंड सलाह — समन्वयक मंजुरी",
+    heroSub: "सल्ला स्रोत: MPKV राहुरी (AMFU धुळे). हवामान अंदाज: Open-Meteo. सर्व शेतकरी गट/प्राप्तकर्ते नमुना (सिम्युलेटेड) आहेत. कोणताही संदेश पाठवण्यापूर्वी मानवी मंजुरी आवश्यक. औषधाची मात्रा संदेशात समाविष्ट नाही.",
+    pillLoc: "📍 शिरपूर / धुळे (महाराष्ट्र)",
+    pillThr: "🌾 रब्बी ज्वारी मावा किडी धोका मर्यादा < १५°C",
+    pillScope: "🛡️ मर्यादित मंजुरी · ७ दिवस · जास्तीत जास्त ५ मेसेज",
+    footerText: "श्रेय: Open-Meteo (हवामान अंदाज) • MPKV राहुरी (कृषी सल्ला पत्रके). डेमो डेटा 'वास्तविक' / 'सिम्युलेटेड' असा स्पष्टपणे दर्शविला आहे.",
+    footerSub: "परस्परसंवादी हिवाळी बर्फ — बर्फ हटवण्यासाठी कर्सर बर्फाच्या थरावर किंवा बर्फाच्या कणांवर न्या.",
+    loading: "प्रस्ताव लोड होत आहेत...",
+    noProposals: "कोणतेही प्रस्ताव नाहीत (डिफॉल्टनुसार शांत — कोणतीही मर्यादा ओलांडली नाही).",
+    realData: "वास्तविक डेटा",
+    simulated: "सिम्युलेटेड / फॉल्ट स्विच (फक्त डेमो)",
+    freshness: "ताजेपणा",
+    daysOld: "दिवस जुना",
+    approvalLabel: "मंजुरी",
+    marathiBoxLabel: "🗣️ मराठी संदेश (मुख्य अलर्ट)",
+    advisoryTitle: "अधिकृत सल्ला काय सांगतो?",
+    forecastTitle: "हवामान अंदाज आता काय सांगतो?",
+    minTemp: "किमान",
+    threshold: "मर्यादा",
+    agrees: "सहमत",
+    dryRun: "ड्राय-रन",
+    willGoTo: "हा संदेश जाईल:",
+    sampleGroups: "नमुना शेतकरी/गटांना.",
+    advisoryIs: "सल्ला पत्रक",
+    daysOld2: "दिवस जुने आहे.",
+    forecastSays: "हवामान अंदाज",
+    vsThreshold: "विरुद्ध मर्यादा",
+    noChemical: "औषधाची मात्रा समाविष्ट नाही. पाठवण्यापूर्वी मानवी मंजुरी आवश्यक.",
+    approveBtn: "मंजूर करा (७ दिवस, जास्तीत जास्त ५ मेसेज)",
+    sendBtn: "नमुना अलर्ट पाठवा (१ गट)",
+    revokeBtn: "मंजुरी रद्द करा",
+    statusMap: {NOT_APPROVED:"मंजुरी नाही", ACTIVE:"सक्रिय", REVOKED:"रद्द", EXPIRED:"मुदत संपली", MAX_SENDS_REACHED:"जास्तीत जास्त पाठवणे झाले"},
+    bannerMap: {green:"हिरवा", yellow:"पिवळा", red:"लाल"},
+    confMap: {high:"उच्च", medium:"मध्यम", low:"कमी"},
+    resultPrefix: "प्रतिसाद: "
+  }
+};
+
+let LANG = localStorage.getItem('ts_lang') || 'en';
+if(!I18N[LANG]) LANG = 'en';
+
+function t(k){ return (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k; }
+
+const MR_ADVISORY_BY_TYPE = {
+  aphid_risk: "रब्बी ज्वारी: तापमान १५°से. पेक्षा कमी झाल्यास मावा किडीचा प्रादुर्भाव वाढू शकतो. अधिकृत कृषी सल्ला पत्रक किंवा स्थानिक कृषी कार्यालयाशी संपर्क साधा. (औषधाची मात्रा संदेशात दिलेली नाही.)",
+  cold_night_livestock: "पशुधन व पोल्ट्री: थंडीच्या रात्री उबदार ठिकाणी ठेवा; अधिकृत कृषी सल्ला पत्रक पहा.",
+  severe_cold: "तीव्र थंडी: पिके व पशुधनाची काळजी घ्या; अधिकृत कृषी सल्ला पत्रक पहा."
+};
+
+function applyStaticLang(){
+  document.documentElement.lang = LANG === 'mr' ? 'mr' : 'en';
+  document.body.classList.toggle('lang-mr', LANG === 'mr');
+  document.getElementById('langBtn').textContent = t('langBtn');
+  document.getElementById('heroTitle').textContent = t('heroTitle');
+  document.getElementById('heroSub').textContent = t('heroSub');
+  document.getElementById('pillLoc').textContent = t('pillLoc');
+  document.getElementById('pillThr').textContent = t('pillThr');
+  document.getElementById('pillScope').textContent = t('pillScope');
+  document.getElementById('footerText').textContent = t('footerText');
+  document.getElementById('footerSub').textContent = t('footerSub');
+}
+
+function mrAdvisoryText(p){
+  if(MR_ADVISORY_BY_TYPE[p.alert_type]) return MR_ADVISORY_BY_TYPE[p.alert_type];
+  return "अधिकृत कृषी सल्ला पत्रकातील माहिती; तपशीलासाठी पत्रक पहा.";
+}
+
+function statusText(s){
+  return (I18N[LANG].statusMap && I18N[LANG].statusMap[s]) || s;
+}
+function bannerText(b){
+  return (I18N[LANG].bannerMap && I18N[LANG].bannerMap[b]) || b;
+}
+function confText(c){
+  return (I18N[LANG].confMap && I18N[LANG].confMap[c]) || c;
+}
+
+// ===== realistic snowfall + interactive melt near cursor =====
 (function(){
   const canvas = document.getElementById('snow');
   const ctx = canvas.getContext('2d');
@@ -364,18 +495,18 @@ button:active{transform:translateY(0)}
     const density = Math.min(140, Math.max(70, Math.floor((W * H) / 14000)));
     flakes = [];
     for(let i = 0; i < density; i++){
-      const depth = Math.random(); // 0 = far/small, 1 = near/large
+      const depth = Math.random();
       flakes.push({
         x: Math.random() * W,
         y: Math.random() * H,
         depth: depth,
-        r: 0.8 + depth * 3.0 + Math.random() * 0.9, // varied sizes
+        r: 0.8 + depth * 3.0 + Math.random() * 0.9,
         speed: 0.35 + depth * 1.25 + Math.random() * 0.35,
         drift: (Math.random() - 0.5) * (0.35 + depth * 0.65),
         alpha: 0.28 + depth * 0.55,
         wobble: Math.random() * Math.PI * 2,
         wobbleSpeed: 0.008 + Math.random() * 0.015,
-        melt: 0 // 0..1 temporarily pushed away near cursor
+        melt: 0
       });
     }
   }
@@ -383,13 +514,11 @@ button:active{transform:translateY(0)}
   function draw(){
     ctx.clearRect(0, 0, W, H);
     for(const f of flakes){
-      // cursor interaction: clear/melt nearby snowflakes
       const dx = f.x - pointer.x, dy = f.y - pointer.y;
       const dist = Math.hypot(dx, dy);
       const clearRadius = 95 + f.depth * 55;
       if(pointer.active && dist < clearRadius){
         const force = (1 - dist / clearRadius);
-        // push away & melt
         f.x += (dx / (dist || 1)) * force * 2.4;
         f.y += (dy / (dist || 1)) * force * 1.8 - force * 0.5;
         f.melt = Math.min(1, f.melt + 0.12);
@@ -409,7 +538,6 @@ button:active{transform:translateY(0)}
       if(a <= 0.02) continue;
 
       if(f.depth > 0.55){
-        // subtle blur/glow for near flakes
         ctx.save();
         ctx.shadowColor = 'rgba(224,242,254,0.55)';
         ctx.shadowBlur = f.depth * 10;
@@ -441,7 +569,7 @@ button:active{transform:translateY(0)}
   draw();
 })();
 
-// ===== 2) Interactive snow caps on hero/cards (accumulate on top, clear on hover) =====
+// ===== interactive snow caps =====
 function setupSnowCap(host){
   const canvas = host.querySelector('.snowcap');
   if(!canvas) return;
@@ -459,8 +587,6 @@ function setupSnowCap(host){
 
   function buildSnow(){
     snowPixels = [];
-    // Draw fluffy snow mounds along top edge
-    const segments = Math.floor(w / 18);
     let x = 0;
     while(x < w){
       const segW = 12 + Math.random() * 26;
@@ -478,7 +604,6 @@ function setupSnowCap(host){
 
   function draw(){
     ctx.clearRect(0, 0, w, h);
-    // base thin snow line
     ctx.save();
     ctx.fillStyle = 'rgba(240,249,255,0.92)';
     for(const b of snowPixels){
@@ -490,7 +615,6 @@ function setupSnowCap(host){
     }
     ctx.restore();
 
-    // local melt near cursor
     if(pointer.hover){
       for(const b of snowPixels){
         const d = Math.hypot(b.x - pointer.x, b.y - pointer.y);
@@ -499,7 +623,6 @@ function setupSnowCap(host){
         }
       }
     }
-    // slow regrow very subtly if far from pointer (optional realistic)
     for(const b of snowPixels){
       if(!pointer.hover && b.cleared > 0 && b.cleared < 1){
         b.cleared = Math.max(0, b.cleared - 0.004);
@@ -520,58 +643,73 @@ function setupSnowCap(host){
   resize();
   draw();
   window.addEventListener('resize', () => { resize(); });
-  return { reset: () => { buildSnow(); } };
 }
 
-// ===== 3) Existing approval page logic (unchanged API behavior) =====
+// ===== render proposals =====
 async function load(){
   const r = await fetch('/api/proposals'); const d = await r.json();
   const el = document.getElementById('app');
   if(!d.proposals || !d.proposals.length){
-    el.innerHTML = '<div class="card"><p>No proposals (quiet by default — no threshold crossed).</p></div>';
+    el.innerHTML = '<div class="card"><p>' + t('noProposals') + '</p></div>';
+    document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
     return;
   }
-  el.innerHTML = d.proposals.map(p => `
+  el.innerHTML = d.proposals.map(p => {
+    const freshnessTxt = LANG === 'mr'
+      ? `${t('freshness')}: ${p.freshness.age_days} ${t('daysOld')} (${bannerText(p.freshness.banner)}/${confText(p.freshness.confidence)})`
+      : `${t('freshness')}: ${p.freshness.age_days}${t('daysOld')} (${bannerText(p.freshness.banner)}/${confText(p.freshness.confidence)})`;
+
+    const labelTxt = p.simulated ? t('simulated') : t('realData');
+
+    const advisoryBody = LANG === 'mr'
+      ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}); तापमान श्रेणी ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${mrAdvisoryText(p)}`
+      : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}); min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${p.advisory_says.text}`;
+
+    const forecastBody = LANG === 'mr'
+      ? `${p.forecast_now_says.source}, ${p.date} ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b><br>${t('threshold')} ${p.threshold_c}°C · ${t('agrees')} = ${p.forecast_now_says.agrees_with_advisory}`
+      : `${p.forecast_now_says.source}, ${p.date} ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b><br>${t('threshold')} ${p.threshold_c}°C · ${t('agrees')} = ${p.forecast_now_says.agrees_with_advisory}`;
+
+    const dryRunTxt = LANG === 'mr'
+      ? `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C.<br><span style="opacity:.85">${t('noChemical')}</span>`
+      : `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C.<br><span style="opacity:.85">${t('noChemical')}</span>`;
+
+    return `
     <div class="card ${p.simulated ? 'sim-card' : 'real-card'} snow-cap-host">
       <canvas class="snowcap"></canvas>
       <div class="card-head">
         <h2>${p.alert_type} — ${p.district} (${p.district_mr || ''}) — ${p.date}</h2>
-        <span class="badge ${p.simulated?'sim':'real'}">${p.label}</span>
-        <span class="badge ${p.freshness.banner}">Freshness: ${p.freshness.age_days}d old (${p.freshness.banner}/${p.freshness.confidence})</span>
-        <span class="badge gray">Approval: ${p.approval_status}</span>
+        <span class="badge ${p.simulated?'sim':'real'}">${labelTxt}</span>
+        <span class="badge ${p.freshness.banner}">${freshnessTxt}</span>
+        <span class="badge gray">${t('approvalLabel')}: ${statusText(p.approval_status)}</span>
       </div>
 
       <div class="marathi-box">
-        <div class="marathi-label">🗣️ मराठी संदेश (Main Alert)</div>
+        <div class="marathi-label">${t('marathiBoxLabel')}</div>
         <p class="marathi-text">${p.message_mr}</p>
       </div>
 
       <div class="grid">
         <div class="panel">
-          <h3>Advisory says (official source)</h3>
-          <p>${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}); min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${p.advisory_says.text}</p>
+          <h3>${t('advisoryTitle')}</h3>
+          <p>${advisoryBody}</p>
         </div>
         <div class="panel">
-          <h3>Forecast now says (live)</h3>
-          <p>${p.forecast_now_says.source}, ${p.date} min <b>${p.forecast_now_says.min_temp_c}°C</b><br>Threshold ${p.threshold_c}°C · agrees = ${p.forecast_now_says.agrees_with_advisory}</p>
+          <h3>${t('forecastTitle')}</h3>
+          <p>${forecastBody}</p>
         </div>
       </div>
 
-      <div class="dry-run">
-        <b>Dry-run:</b> This will go to <b>${p.sample_recipients} sample farmers/groups</b>.
-        Advisory is ${p.freshness.age_days} days old. Forecast says ${p.forecast_now_says.min_temp_c}°C vs threshold ${p.threshold_c}°C.
-        <br><span style="opacity:.85">No chemical doses included. Human approval required before send.</span>
-      </div>
+      <div class="dry-run">${dryRunTxt}</div>
 
       <div class="actions">
-        <button class="approve" onclick="act('/api/approve','${p.proposal_id}')">Approve (7 days, max 5 sends)</button>
-        <button class="send" onclick="act('/api/send','${p.proposal_id}')">Send Sample Alert (1 group)</button>
-        <button class="revoke" onclick="act('/api/revoke','${p.proposal_id}')">Revoke Approval</button>
+        <button class="action approve" onclick="act('/api/approve','${p.proposal_id}')">${t('approveBtn')}</button>
+        <button class="action send" onclick="act('/api/send','${p.proposal_id}')">${t('sendBtn')}</button>
+        <button class="action revoke" onclick="act('/api/revoke','${p.proposal_id}')">${t('revokeBtn')}</button>
       </div>
       <div id="res-${CSS.escape(p.proposal_id)}" class="result"></div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 
-  // attach interactive snow caps to newly rendered cards
   document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
 }
 
@@ -584,10 +722,21 @@ async function act(path, id){
   });
   const d = await r.json();
   const el = document.getElementById('res-'+CSS.escape(id));
-  if(el) el.textContent = JSON.stringify(d);
+  if(el) el.textContent = t('resultPrefix') + JSON.stringify(d);
   await load();
 }
 
+// language toggle
+document.getElementById('langBtn').addEventListener('click', () => {
+  LANG = (LANG === 'en') ? 'mr' : 'en';
+  localStorage.setItem('ts_lang', LANG);
+  applyStaticLang();
+  load();
+});
+
+// init
+applyStaticLang();
+document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
 load();
 </script></body></html>"""
 
