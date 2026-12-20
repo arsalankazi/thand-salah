@@ -333,7 +333,6 @@ button.action[disabled]{opacity:.45; cursor:not-allowed; filter:grayscale(.2)}
 .toast-close{position:absolute; top:12px; right:14px; background:transparent; border:0; color:#94a3b8; font-size:1.2rem; cursor:pointer}
 @media (prefers-reduced-motion: reduce){ #snow{display:none} }
 
-/* Approval limits strip */
 .limits-strip{
   display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:12px;
   margin:10px 0 14px; padding:12px 14px; border-radius:14px;
@@ -375,7 +374,7 @@ button.action[disabled]{opacity:.45; cursor:not-allowed; filter:grayscale(.2)}
     <p class="sub" id="heroSub">MPKV Rahuri advisory + Open-Meteo forecast → coordinator-approved Marathi alert.</p>
   </div>
 
-  <div id="app" style="margin-top:6px">Loading proposals...</div>
+  <div id="app" style="margin-top:6px"></div>
 
   <div class="footer">
     <span id="footerText">Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins) • Demo only, not an official advisory.</span>
@@ -777,16 +776,18 @@ function updateCardInPlace(cardEl, p){
 }
 
 async function load(){
+  const el = document.getElementById('app');
+  el.innerHTML = '';
   try {
     const r = await fetch('/api/proposals');
     const d = await r.json();
-    const el = document.getElementById('app');
     if(!d.proposals || !d.proposals.length){
       el.innerHTML = '<div class="card"><p>' + t('noProposals') + '</p></div>';
       ensureSnowCaps();
       return;
     }
 
+    // Note: full rebuild is fine for a single proposal; in-place update keeps snow caps stable when action triggers reload.
     const existingCards = new Map();
     Array.from(el.children).forEach(c => {
       if(c.dataset && c.dataset.proposalId) existingCards.set(c.dataset.proposalId, c);
@@ -812,8 +813,7 @@ async function load(){
 
     ensureSnowCaps();
   } catch (e) {
-    const el = document.getElementById('app');
-    if (el) el.innerHTML = '<div class="card"><p>Failed to load proposals.</p></div>';
+    el.innerHTML = '<div class="card"><p>Failed to load proposals.</p></div>';
   }
 }
 
