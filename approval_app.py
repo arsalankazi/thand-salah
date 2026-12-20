@@ -328,7 +328,6 @@ button.action:hover{transform:translateY(-2px); filter:brightness(1.05)}
   position:absolute; left:12px; right:12px; top:-8px; height:26px;
   width:calc(100% - 24px); pointer-events:none; z-index:3;
 }
-/* clean 8-second popup */
 .toast{
   position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96);
   z-index:9999; min-width:320px; max-width:min(620px, 92vw);
@@ -368,7 +367,7 @@ button.action:hover{transform:translateY(-2px); filter:brightness(1.05)}
       <button id="langBtn" class="lang-toggle" type="button">🌐 मराठीत पहा</button>
     </div>
     <h1 id="heroTitle">❄️ Thand Salah — Coordinator Approval</h1>
-    <p class="sub" id="heroSub">MPKV Rahuri advisory + Open-Meteo forecast → human-approved Marathi alert (sample demo, no chemical doses).</p>
+    <p class="sub" id="heroSub">MPKV Rahuri advisory + Open-Meteo forecast → coordinator-approved Marathi alert.</p>
   </div>
 
   <div id="app" style="margin-top:6px">Loading proposals...</div>
@@ -383,7 +382,7 @@ const I18N = {
   en: {
     langBtn: "🌐 मराठीत पहा",
     heroTitle: "❄️ Thand Salah — Coordinator Approval",
-    heroSub: "MPKV Rahuri advisory + Open-Meteo forecast → human-approved Marathi alert (sample demo, no chemical doses).",
+    heroSub: "MPKV Rahuri advisory + Open-Meteo forecast → coordinator-approved Marathi alert.",
     footerText: "Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins)",
     noProposals: "No proposals (quiet by default — no threshold crossed).",
     realData: "Based on latest forecast",
@@ -395,7 +394,6 @@ const I18N = {
     forecastTitle: "Forecast says (live)",
     minTemp: "min",
     threshold: "Threshold",
-    agrees: "agrees",
     dryRun: "Dry-run",
     willGoTo: "Will send to",
     sampleGroups: "sample farmer groups",
@@ -403,7 +401,7 @@ const I18N = {
     daysOld2: "days old",
     forecastSays: "Forecast",
     vsThreshold: "vs threshold",
-    noChemical: "No chemical doses. Human approval required.",
+    noChemical: "No chemical doses. Coordinator's approval required.",
     approveBtn: "Approve",
     sendBtn: "Send Alert",
     revokeBtn: "Revoke Approval",
@@ -416,7 +414,7 @@ const I18N = {
     toastAlreadyBody: "Duplicate blocked by idempotency key.",
     toastBlockedTitle: "⛔ Send Blocked",
     toastBlockedRevoked: "Approval has been revoked. Sends are blocked.",
-    toastBlockedNotApproved: "Please approve before sending.",
+    toastBlockedNotApproved: "Coordinator's approval required before sending.",
     toastRevokeTitle: "🛑 Approval Revoked",
     toastRevokeBody: "All future sends are now blocked.",
     toastErrorTitle: "❌ Error"
@@ -424,7 +422,7 @@ const I18N = {
   mr: {
     langBtn: "🌐 View in English",
     heroTitle: "❄️ थंड सल्ला — समन्वयक मंजुरी",
-    heroSub: "MPKV राहुरी सल्ला + Open-Meteo हवामान अंदाज → मानवी मंजुरीने मराठी अलर्ट (नमुना डेमो, औषध मात्रा नाही).",
+    heroSub: "MPKV राहुरी सल्ला + Open-Meteo हवामान अंदाज → समन्वयकाच्या मंजुरीने मराठी अलर्ट.",
     footerText: "श्रेय: Open-Meteo (हवामान अंदाज) • MPKV राहुरी (कृषी सल्ला पत्रके)",
     noProposals: "कोणतेही प्रस्ताव नाहीत (डिफॉल्टनुसार शांत — मर्यादा ओलांडली नाही).",
     realData: "नवीनतम हवामान अंदाजावर आधारित",
@@ -436,7 +434,6 @@ const I18N = {
     forecastTitle: "हवामान अंदाज (लाइव्ह)",
     minTemp: "किमान",
     threshold: "मर्यादा",
-    agrees: "सहमत",
     dryRun: "ड्राय-रन",
     willGoTo: "पाठवले जाईल",
     sampleGroups: "नमुना शेतकरी गटांना",
@@ -444,7 +441,7 @@ const I18N = {
     daysOld2: "दिवस जुना",
     forecastSays: "अंदाज",
     vsThreshold: "विरुद्ध मर्यादा",
-    noChemical: "औषध मात्रा नाही. मानवी मंजुरी आवश्यक.",
+    noChemical: "औषध मात्रा नाही. समन्वयकाची मंजुरी आवश्यक.",
     approveBtn: "मंजूर करा",
     sendBtn: "अलर्ट पाठवा",
     revokeBtn: "मंजुरी रद्द करा",
@@ -457,7 +454,7 @@ const I18N = {
     toastAlreadyBody: "Idempotency key मुळे डुप्लिकेट रोखले.",
     toastBlockedTitle: "⛔ पाठवणे थांबवले",
     toastBlockedRevoked: "मंजुरी रद्द आहे. पाठवणे थांबवले आहे.",
-    toastBlockedNotApproved: "पाठवण्यापूर्वी कृपया मंजूर करा.",
+    toastBlockedNotApproved: "पाठवण्यापूर्वी समन्वयकाची मंजुरी आवश्यक.",
     toastRevokeTitle: "🛑 मंजुरी रद्द",
     toastRevokeBody: "पुढील सर्व मेसेज थांबवले आहेत.",
     toastErrorTitle: "❌ त्रुटी"
@@ -654,13 +651,16 @@ async function load(){
       const freshnessTxt = `${p.freshness.age_days}${t('daysOld')}`;
       const labelTxt = p.simulated ? t('simulated') : t('realData');
 
+      const advRange = Array.isArray(p.advisory_says.min_temp_c_range) ? p.advisory_says.min_temp_c_range : null;
+      const advRangeTxt = advRange && advRange.length === 2 ? `${advRange[0]}–${advRange[1]}°C` : '—';
+
       const advisoryBody = LANG === 'mr'
-        ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}) · तापमान ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C`
-        : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}) · min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C`;
+        ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}) · पत्रकातील किमान तापमान अंदाज: <b>${advRangeTxt}</b>`
+        : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}) · Bulletin min-temp forecast: <b>${advRangeTxt}</b>`;
 
       const forecastBody = LANG === 'mr'
-        ? `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C (${t('agrees')}=${p.forecast_now_says.agrees_with_advisory})`
-        : `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C (${t('agrees')}=${p.forecast_now_says.agrees_with_advisory})`;
+        ? `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C`
+        : `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C`;
 
       const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> · ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} · ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C · ${t('noChemical')}`;
 
