@@ -26,7 +26,7 @@ Thand Salah bridges that gap with a serverless pipeline:
 - **Extract:** Parses official MPKV Rahuri AMFU Dhule bulletins (English & Marathi) into structured advisory records, and saves the extracted official text for AI grounding.
 - **Enrich:** Pulls a real forecast for Shirpur from Open-Meteo.
 - **Decide:** Applies cold-weather thresholds (in code) to decide *whether* an alert is warranted.
-- **Draft (grounded AI agent):** Uses **Google Gemini** with only the official bulletin text + forecast numbers as grounding context, plus code-side validation (source-sentence check + chemical-dose block) and a hand-checked Marathi template fallback.
+- **Draft (grounded AI agent):** Uses **Google Gemini** with only the official bulletin text + forecast numbers as grounding context, plus code-side validation (source-sentence check + chemical-dose block) and a Marathi template fallback drafted from the official bulletin (not yet reviewed by a native Marathi speaker).
 - **Approve:** Requires **coordinator (human) approval** through a clean bilingual (English/मराठी) coordinator page with scoped, expiring, revocable permissions.
 - **Deliver:** Sends a short Marathi alert over SNS Email, idempotently, with a full audit trail.
 - **Audit:** Every proposal, approval, send, block, and revoke is logged to an S3 ledger queryable via Athena.
@@ -45,7 +45,7 @@ Thand Salah bridges that gap with a serverless pipeline:
 | :--- | :--- | :--- |
 | MPKV Rahuri AMFU Dhule bulletins (English & Marathi) | **Real** | Auto-ingested + parsed in S3 |
 | Open-Meteo forecast for Shirpur (~21.35N, 74.88E) | **Real** | Live API |
-| Google Gemini grounded drafting (`gemini-3-flash-preview`) | **Real AI** | Only grounded in official bulletin text + forecast numbers; source-validated; chemical doses blocked |
+| Google Gemini grounded drafting (`gemini-3-flash-preview`) | **Real AI** | Only grounded in official bulletin text + forecast numbers; source-validated; dose patterns blocked (best effort) |
 | Farmer groups / recipients (3 sample groups) | **Simulated** | Labelled everywhere |
 | Coordinator identity | **Simulated** | Labelled everywhere |
 | SNS email recipient | **Simulated** | Labelled everywhere |
@@ -69,7 +69,7 @@ This separation is deliberate: the advisory never invents weather, the forecast 
 
 ## 🌡️ Alert Types & Thresholds
 
-Thresholds live in code (not in the PDF), so alerting logic is auditable and testable.
+The aphid condition (below 15°C) comes from the official bulletin's own sentence for Rabi Jowar. The 10°C and 7°C thresholds are demo values, not official advice. All thresholds are implemented in code.
 
 | Alert type | Trigger threshold | Applies to |
 | :--- | :--- | :--- |
@@ -77,7 +77,7 @@ Thresholds live in code (not in the PDF), so alerting logic is auditable and tes
 | **Livestock cold stress** | `< 10°C` | Livestock keepers |
 | **Severe cold** | `< 7°C` | All groups |
 
-The aphid condition (below 15°C) comes from the official bulletin's own sentence for Rabi Jowar. The 10°C and 7°C thresholds are demo values, not official advice. All thresholds are implemented in code.
+> Thresholds are configurable. Values above reflect the current implementation.
 
 ---
 
@@ -89,12 +89,14 @@ The aphid condition (below 15°C) comes from the official bulletin's own sentenc
 - **Coordinator (human) approval required** before any send.
 - **Scoped approval** — 1 alert type, 1 district, 1 template, 7-day expiry, max 5 sends, one-tap revoke.
 - **Idempotent sends** — key format `district#alert_type#date#group`.
-- Doses are blocked by the prompt and a regex check (best effort), and the coordinator reads every message before it is sent. The alert points to the official bulletin / agri office instead.
+- **Dose handling:** Doses are blocked by the prompt and a regex check (best effort), and the coordinator reads every message before it is sent. The alert points to the official bulletin / agri office instead.
 - **Sample / simulated data labelled everywhere** — UI, alert body, and ledger.
-- **Grounded AI agent (Google Gemini):** receives only the official bulletin text + forecast numbers, returns strict JSON with the exact source sentence; code validates that the source sentence exists in the official text and blocks any chemical/pesticide dose; any failure falls back to Marathi templates drafted from the official bulletin (not yet reviewed by a native Marathi speaker).
+- **Grounded AI agent (Google Gemini):** receives only the official bulletin text + forecast numbers, returns strict JSON with the exact source sentence; code validates that the source sentence exists in the official text and blocks chemical/pesticide dose patterns; any failure falls back to Marathi templates drafted from the official bulletin (not yet reviewed by a native Marathi speaker).
 - **Coordinator UI language toggle** — full English / मराठी page switch so coordinators can review proposals in their preferred language.
 - **Winter theme UI** — interactive snow caps and subtle snowfall animation; pointer-events disabled so buttons stay usable; action feedback shown via concise 8-second popups.
 - **Delivery is coordinator-mediated (SNS Email in demo)** — no direct-to-farmer real personal numbers are used.
+- **Validation honesty:** Validation checks that the source sentence exists in the bulletin; it cannot prove the Marathi wording is perfect, which is why a human approves.
+- **No login on approval page (demo only).**
 
 ### How to read the advisory card
 
@@ -187,7 +189,7 @@ One bucket (`thand-salah-data-arsalan-2026`) holds all artifacts, separated by p
 | `thand-salah-ingest` | Python 3.12 | 128 MB | 60 s | `BUCKET_NAME`, `PARSE_FUNCTION` | Scrapes MPKV AgroAdd page, downloads latest Dhule English & Marathi PDFs (binary, `%PDF-` checked) to `raw-pdfs/dhule_latest_*.pdf`, writes `latest_sources.json`, invokes parse Lambda |
 | `thand-salah-parse` | Python 3.12 | 128 MB | 30 s | `BUCKET_NAME` | Parse PDFs (uses `pdf-parser-deps` Lambda layer) → `parsed-json/` + `parsed-text/` + advisories table |
 | `thand-salah-forecast` | Python 3.12 | 128 MB | 30 s | `BUCKET_NAME` | Fetch Open-Meteo for Shirpur → `forecast/latest.json` |
-| `thand-salah-rule` | Python 3.12 | 128 MB | 30 s | `BUCKET_NAME`, `BULLETIN_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` | Apply thresholds → call grounded Gemini agent (source-validated; dose-blocked; template fallback) → `proposals/` |
+| `thand-salah-rule` | Python 3.12 | 128 MB | 60 s | `BUCKET_NAME`, `BULLETIN_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL` | Apply thresholds → call grounded Gemini agent (source-validated; dose-pattern blocked; template fallback) → `proposals/` |
 | `thand-salah-approval` | Python 3.12 | 128 MB | 30 s | `BUCKET_NAME`, `TOPIC_ARN`, `BULLETIN_KEY` | Function URL (Auth: NONE, Invoke mode: BUFFERED) serving clean bilingual approval HTML + API; sends SNS idempotently |
 
 #### Other resources
@@ -202,7 +204,7 @@ One bucket (`thand-salah-data-arsalan-2026`) holds all artifacts, separated by p
 | **EventBridge Scheduler** | `thand-salah-forecast-schedule` | Trigger `thand-salah-forecast` every 6 hours | `rate(6 hours)` |
 | **EventBridge Scheduler** | `thand-salah-rule-schedule` | Trigger `thand-salah-rule` every 6 hours | `rate(6 hours)` |
 | **Athena** | Database `thand_salah_audit`, table `ledger` | Audit queries over S3 ledger | External table over `s3://thand-salah-data-arsalan-2026/audit/ledger/`; columns `event_time`, `event_type`, `details` (struct) |
-| **Google Gemini API** | `gemini-3-flash-preview` (via `GEMINI_API_KEY`) | Grounded AI agent for advisory extraction + Marathi drafting | Source-sentence validation in code; chemical/pesticide dose regex block; Marathi templates drafted from the official bulletin (not yet reviewed by a native Marathi speaker) fallback on any failure |
+| **Google Gemini API** | `gemini-3-flash-preview` (via `GEMINI_API_KEY`) | Grounded AI agent for advisory extraction + Marathi drafting | Source-sentence validation in code; chemical/pesticide dose-pattern regex block (best effort); Marathi templates drafted from the official bulletin (not yet reviewed by a native Marathi speaker) fallback on any failure |
 | **Amazon Bedrock** | Nova Lite | Initially selected | New-account allowlisting pending (Error 400 Operation not allowed); not used in current demo (Gemini is active) |
 | **IAM** | Per-Lambda execution roles | Lambda permissions | Each Lambda has its own execution role with an inline least-privilege policy scoped to the required S3 prefixes, DynamoDB tables, SNS publish |
 
@@ -228,7 +230,7 @@ flowchart LR
     C --> F["Threshold check (code)"]
     E --> F
     F -->|threshold crossed| G["Proposal + grounded Gemini draft"]
-    G --> V["Code validation: source sentence + no chemical dose"]
+    G --> V["Code validation: source sentence + dose-pattern block"]
     V -->|pass| P["Proposal ready"]
     V -->|fail| FB["Template fallback"]
     FB --> P
@@ -345,7 +347,7 @@ thand-salah/
 | Amazon SNS | Email delivery of alerts |
 | Amazon EventBridge Scheduler | Daily ingest + two 6-hourly schedules (forecast + rule) |
 | Amazon Athena | Audit queries over `thand_salah_audit.ledger` |
-| Google Gemini (`gemini-3-flash-preview`) | Grounded AI agent for advisory extraction + Marathi drafting (source-validated, dose-blocked, template fallback) |
+| Google Gemini (`gemini-3-flash-preview`) | Grounded AI agent for advisory extraction + Marathi drafting (source-validated, dose-pattern blocked, template fallback) |
 | Amazon Bedrock (Nova Lite) | Attempted; new-account allowlisting pending; not used in current demo |
 | Open-Meteo API | Real forecast for Shirpur |
 | MPKV Rahuri AMFU Dhule | Official advisory source (English & Marathi) |
@@ -413,7 +415,7 @@ GEMINI_MODEL=gemini-3-flash-preview
 - `thand-salah-ingest`
 - `thand-salah-parse` — attach the `pdf-parser-deps` Lambda layer
 - `thand-salah-forecast`
-- `thand-salah-rule` — set `GEMINI_API_KEY` and `GEMINI_MODEL`
+- `thand-salah-rule` — set `GEMINI_API_KEY` and `GEMINI_MODEL` (timeout 60 s)
 - `thand-salah-approval` — enable Function URL (Auth: NONE, Invoke mode: BUFFERED)
 
 **Upload config & bulletin**
@@ -430,7 +432,7 @@ Either wait for the daily `thand-salah-ingest-schedule` and the 6-hourly `thand-
 
 Open the approval Function URL, review the proposal (advisory vs forecast, freshness, Marathi alert, dry-run preview), switch UI language if needed (English/मराठी), and approve. Confirm the SNS email. Use Send (idempotent) and Revoke as needed.
 
-> **Note:** Bedrock Nova Lite was attempted first but new-account allowlisting was pending (Error 400 Operation not allowed). The grounded AI agent is therefore Google Gemini (`gemini-3-flash-preview`) with source-sentence validation, chemical-dose blocking, and template fallback. `GEMINI_API_KEY` is only set in Lambda environment variables and never committed.
+> **Note:** Bedrock Nova Lite was attempted first but new-account allowlisting was pending (Error 400 Operation not allowed). The grounded AI agent is therefore Google Gemini (`gemini-3-flash-preview`) with source-sentence validation, dose-pattern blocking (best effort), and template fallback. `GEMINI_API_KEY` is only set in Lambda environment variables and never committed.
 
 ---
 
@@ -451,7 +453,7 @@ For a real proposal, check:
 - `ai_agent.mode = grounded_ai_agent` (or `template_fallback` if fallback used)
 - `ai_agent.provider = Google Gemini`, `ai_agent.model = configured Gemini model`
 - `ai_agent.validation = source_sentence_in_official_text=true; chemical_dose_check=passed`
-- `message_mr` contains a short Marathi alert with no chemical doses
+- `message_mr` contains a short Marathi alert with dose patterns blocked (best effort by prompt + regex) and human-reviewed before send
 
 ### Check the audit ledger (Athena)
 
@@ -492,7 +494,7 @@ Open the approval UI and confirm the banner matches the advisory age (green / ye
 
 ## ⚠️ Limitations & Honesty
 
-- **Grounded AI uses Google Gemini, not Bedrock:** Bedrock Nova Lite was selected initially, but new-account allowlisting was pending (Error 400 Operation not allowed). Gemini (`gemini-3-flash-preview`) is integrated as a grounded agent; system prompt + JSON schema + code-side source-sentence validation + chemical-dose regex block + Marathi templates drafted from the official bulletin (not yet reviewed by a native Marathi speaker) fallback. Free-tier API rate limits apply.
+- **Grounded AI uses Google Gemini, not Bedrock:** Bedrock Nova Lite was selected initially, but new-account allowlisting was pending (Error 400 Operation not allowed). Gemini (`gemini-3-flash-preview`) is integrated as a grounded agent; system prompt + JSON schema + code-side source-sentence validation + chemical-dose regex block (best effort) + Marathi templates drafted from the official bulletin (not yet reviewed by a native Marathi speaker) fallback. Free-tier API rate limits apply.
 - **`GEMINI_API_KEY` security:** stored only in Lambda environment variables; never committed to the repo (`.gitignore` excludes `.env`).
 - **No SMS right now:** Automated SMS in India requires TRAI DLT registration (sender ID + template approval). Cannot be completed in the hackathon window; SMS is intentionally excluded.
 - **No WhatsApp right now:** WhatsApp Business Cloud API requires Meta Business verification, dedicated number, approved templates, and real opt-ins. Not used in demo to avoid real personal data and verification delays; SNS Email + coordinator approval page is the current channel.
@@ -513,7 +515,7 @@ Open the approval UI and confirm the banner matches the advisory age (green / ye
 - Parsing multilingual (English + Marathi) PDF advisories into structured data and preserving official text for grounding.
 - Combining an official advisory with a live forecast without conflating them.
 - Implementing threshold-driven, quiet-by-default alerting.
-- Grounding an LLM (Gemini) with strict instructions, JSON schema, source-sentence validation, and chemical-dose blocking + template fallback.
+- Grounding an LLM (Gemini) with strict instructions, JSON schema, source-sentence validation, and dose-pattern blocking + template fallback.
 - Building human-in-the-loop coordinator approval with scoped, expiring, revocable permissions.
 - Enforcing idempotent sends with a composite key.
 - Maintaining an audit ledger queryable via Athena.
