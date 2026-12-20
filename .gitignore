@@ -1,6 +1,11 @@
 .env
-.aws
+.env.*
+*.env
+.aws/
 *.pem
+*.key
+*.p12
+*.pfx
 __pycache__/
 node_modules/
 .DS_Store
@@ -11,3 +16,10 @@ commits.txt
 *.whl
 layer/
 .venv/
+*.log
+*.bak
+secrets*
+*secret*
+credentials*
+*credential*
+test_gemini*.py
