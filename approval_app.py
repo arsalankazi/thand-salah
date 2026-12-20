@@ -280,7 +280,6 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
 .red{background:rgba(153,27,27,.9); color:#fee2e2}
 .gray{background:rgba(51,65,85,.9); color:#e2e8f0}
 .ai-badge{background:rgba(56,189,248,.16); color:#e0f2fe; border:1px solid rgba(125,211,252,.4)}
-.scope-line{margin:8px 0 0; font-size:.85rem; color:#93c5fd}
 .grid{display:grid; grid-template-columns:1.35fr .95fr; gap:16px; margin-top:14px}
 @media(max-width:880px){.grid{grid-template-columns:1fr}}
 .panel{
@@ -314,6 +313,7 @@ button.action{padding:12px 18px; border:0; border-radius:12px; cursor:pointer; f
 .approve{background:linear-gradient(180deg,#4ade80,#16a34a); color:#052e16}
 .send{background:linear-gradient(180deg,#7dd3fc,#0ea5e9); color:#082f49}
 .revoke{background:linear-gradient(180deg,#f87171,#dc2626); color:#fff}
+button.action[disabled]{opacity:.45; cursor:not-allowed; filter:grayscale(.2)}
 .footer{margin-top:24px; font-size:.8rem; color:#94a3b8; text-align:center}
 .snowcap{position:absolute; left:12px; right:12px; top:-8px; height:26px; width:calc(100% - 24px); pointer-events:none; z-index:3}
 .toast{
@@ -333,6 +333,28 @@ button.action{padding:12px 18px; border:0; border-radius:12px; cursor:pointer; f
 .toast p{margin:0; font-size:1.08rem; color:#e2e8f0}
 .toast-close{position:absolute; top:12px; right:14px; background:transparent; border:0; color:#94a3b8; font-size:1.2rem; cursor:pointer}
 @media (prefers-reduced-motion: reduce){ #snow{display:none} }
+
+/* NEW: approval limits strip */
+.limits-strip{
+  display:grid; grid-template-columns:1.1fr 1fr 1.2fr; gap:12px;
+  margin:10px 0 14px; padding:12px 14px; border-radius:14px;
+  background:rgba(8,20,38,.55); border:1px solid rgba(148,163,184,.18);
+}
+@media(max-width:880px){ .limits-strip{grid-template-columns:1fr} }
+.limit-block .limit-label{
+  font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.7px;
+  color:#7dd3fc; margin-bottom:4px;
+}
+.limit-block .limit-value{ font-size:.95rem; color:#e2e8f0; }
+.limit-bar{
+  margin-top:6px; height:6px; border-radius:999px;
+  background:rgba(148,163,184,.22); overflow:hidden;
+}
+.limit-bar-fill{
+  height:100%; border-radius:999px;
+  background:linear-gradient(90deg,#38bdf8,#22c55e);
+  transition:width .35s ease;
+}
 </style></head><body>
 <canvas id="snow" aria-hidden="true"></canvas>
 
@@ -343,7 +365,7 @@ button.action{padding:12px 18px; border:0; border-radius:12px; cursor:pointer; f
 </div>
 
 <div class="wrap">
-  <div class="hero snow-cap-host">
+  <div class="hero snow-cap-host" id="heroHost">
     <canvas class="snowcap"></canvas>
     <div class="hero-top">
       <div class="winter-pill">❄️ Winter Hacks · Bharat Builds Tour</div>
@@ -392,8 +414,6 @@ const I18N = {
     aiGrounded: "Drafted by Gemini · source sentence ✓ · no dose ✓",
     aiFallback: "Template fallback",
     statusMap: {NOT_APPROVED:"NOT_APPROVED", ACTIVE:"ACTIVE", REVOKED:"REVOKED", EXPIRED:"EXPIRED", MAX_SENDS_REACHED:"MAX_SENDS_REACHED"},
-    scopePrefix: "Scope",
-    scopeTemplate: "1 alert type · {district} · 1 template · expires in {days} days · {left} of {max} sends left",
     toastApproveTitle: "✅ Approved",
     toastApproveBody: "Scoped approval active.",
     toastSentTitle: "📬 Alert Sent",
@@ -405,7 +425,13 @@ const I18N = {
     toastBlockedNotApproved: "Coordinator's approval required before sending.",
     toastRevokeTitle: "🛑 Approval Revoked",
     toastRevokeBody: "All future sends are now blocked.",
-    toastErrorTitle: "❌ Error"
+    toastErrorTitle: "❌ Error",
+    limitsTitle: "Approval limits",
+    limitsLeftOf: "of",
+    limitsSendsLeft: "sends left",
+    limitsExpiry: "Expiry",
+    limitsScope: "Scope",
+    limitsScopeText: "1 alert type · {district} · 1 template"
   },
   mr: {
     langBtn: "🌐 View in English",
@@ -436,8 +462,6 @@ const I18N = {
     aiGrounded: "Gemini ने मसुदा तयार केला · स्रोत वाक्य ✓ · औषध नाही ✓",
     aiFallback: "टेम्प्लेट फॉलबॅक",
     statusMap: {NOT_APPROVED:"मंजुरी नाही", ACTIVE:"सक्रिय", REVOKED:"रद्द", EXPIRED:"मुदत संपली", MAX_SENDS_REACHED:"जास्तीत जास्त पाठवणे झाले"},
-    scopePrefix: "मर्यादा",
-    scopeTemplate: "1 अलर्ट प्रकार · {district} · 1 टेम्प्लेट · {days} दिवसांत मुदत · {max} पैकी {left} मेसेज शिल्लक",
     toastApproveTitle: "✅ मंजूर",
     toastApproveBody: "मर्यादित मंजुरी सक्रिय.",
     toastSentTitle: "📬 अलर्ट पाठवला",
@@ -449,7 +473,13 @@ const I18N = {
     toastBlockedNotApproved: "पाठवण्यापूर्वी समन्वयकाची मंजुरी आवश्यक.",
     toastRevokeTitle: "🛑 मंजुरी रद्द",
     toastRevokeBody: "पुढील सर्व मेसेज थांबवले आहेत.",
-    toastErrorTitle: "❌ त्रुटी"
+    toastErrorTitle: "❌ त्रुटी",
+    limitsTitle: "मंजुरी मर्यादा",
+    limitsLeftOf: "पैकी",
+    limitsSendsLeft: "मेसेज शिल्लक",
+    limitsExpiry: "मुदत",
+    limitsScope: "व्याप्ती",
+    limitsScopeText: "1 अलर्ट प्रकार · {district} · 1 टेम्पलेट"
   }
 };
 
@@ -488,6 +518,7 @@ function hideToast(){
   if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; }
 }
 
+// ===== Snowfall canvas (global) =====
 (function(){
   const canvas = document.getElementById('snow');
   const ctx = canvas.getContext('2d');
@@ -542,42 +573,94 @@ function hideToast(){
   resize(); draw();
 })();
 
-function setupSnowCap(host){
+// ===== Persistent snow caps =====
+const snowCapControllers = new Map();
+
+function createSnowCapController(host){
   const canvas = host.querySelector('.snowcap');
-  if(!canvas) return;
+  if(!canvas) return null;
   const ctx = canvas.getContext('2d');
-  let w=0,h=0,snowPixels=[];
-  const pointer={x:-9999,y:-9999,hover:false};
+  let w = 0, h = 0;
+  let bumps = [];
+  let drips = [];
+  const pointer = { x: -9999, y: -9999, hover: false };
+  let rafId = null;
+
   function resize(){
     const rect = host.getBoundingClientRect();
-    w = canvas.width = Math.max(160, Math.floor(rect.width-24));
+    w = canvas.width = Math.max(160, Math.floor(rect.width - 24));
     h = canvas.height = 26;
-    buildSnow();
+    if(!bumps.length) buildSnow();
   }
   function buildSnow(){
-    snowPixels=[]; let x=0;
-    while(x<w){
-      const segW = 12+Math.random()*26, bump = 6+Math.random()*14;
-      snowPixels.push({x:x+segW/2,y:bump,rx:segW/2+Math.random()*5,ry:bump,cleared:0});
-      x += segW*0.78;
+    bumps = [];
+    let x = 0;
+    while(x < w){
+      const segW = 12 + Math.random() * 26;
+      const bump = 6 + Math.random() * 14;
+      bumps.push({
+        x: x + segW/2,
+        baseRx: segW/2 + Math.random()*5,
+        maxRy: bump,
+        curRy: bump,
+        cleared: 0,
+        regrowDelay: 0
+      });
+      x += segW * 0.78;
     }
   }
-  function draw(){
-    ctx.clearRect(0,0,w,h);
-    ctx.save(); ctx.fillStyle='rgba(240,249,255,0.92)';
-    for(const b of snowPixels){
-      if(b.cleared >= 1) continue;
-      ctx.globalAlpha=(1-b.cleared)*0.95;
-      ctx.beginPath(); ctx.ellipse(b.x,0,b.rx,b.ry,0,0,Math.PI*2); ctx.fill();
-    }
-    ctx.restore();
+  function updateAndDraw(){
+    ctx.clearRect(0, 0, w, h);
     if(pointer.hover){
-      for(const b of snowPixels){
-        const d = Math.hypot(b.x-pointer.x, b.y-pointer.y);
-        if(d < 55) b.cleared = Math.min(1, b.cleared+0.14);
+      for(const b of bumps){
+        const d = Math.hypot(b.x - pointer.x, b.curRy - pointer.y);
+        if(d < 55){
+          const before = b.cleared;
+          b.cleared = Math.min(1, b.cleared + 0.16);
+          b.curRy = Math.max(0, b.curRy - b.maxRy * 0.10);
+          b.regrowDelay = 0;
+          if(before < 0.5 && b.cleared >= 0.5 && Math.random() < 0.4){
+            drips.push({
+              x: b.x + (Math.random()-0.5)*8,
+              y: 2,
+              vy: 0.4 + Math.random()*0.7,
+              r: 1 + Math.random()*1.2,
+              alpha: 0.85
+            });
+          }
+        }
+      }
+    } else {
+      for(const b of bumps){
+        if(b.cleared > 0){
+          b.regrowDelay += 1;
+          if(b.regrowDelay > 45){
+            b.cleared = Math.max(0, b.cleared - 0.0026);
+            b.curRy = Math.min(b.maxRy, b.curRy + b.maxRy * 0.0022);
+          }
+        } else {
+          b.curRy = Math.min(b.maxRy, b.curRy + b.maxRy * 0.0008);
+        }
       }
     }
-    requestAnimationFrame(draw);
+    ctx.save();
+    ctx.fillStyle = 'rgba(240,249,255,0.92)';
+    for(const b of bumps){
+      if(b.cleared >= 1 && b.curRy <= 0.2) continue;
+      ctx.globalAlpha = (1 - b.cleared) * 0.95;
+      ctx.beginPath();
+      ctx.ellipse(b.x, 0, b.baseRx * (1 - b.cleared*0.35), Math.max(0.2, b.curRy), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    for(let i = drips.length - 1; i >= 0; i--){
+      const d = drips[i];
+      d.y += d.vy; d.vy += 0.02; d.alpha -= 0.006;
+      if(d.y > h + 4 || d.alpha <= 0){ drips.splice(i,1); continue; }
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(224,242,254,' + d.alpha + ')'; ctx.fill();
+    }
+    rafId = requestAnimationFrame(updateAndDraw);
   }
   host.addEventListener('pointermove', e => {
     const rect = canvas.getBoundingClientRect();
@@ -585,8 +668,124 @@ function setupSnowCap(host){
   });
   host.addEventListener('pointerleave', () => { pointer.hover = false; });
   host.addEventListener('pointerenter', () => { pointer.hover = true; });
-  resize(); draw();
-  window.addEventListener('resize', () => resize());
+  resize(); updateAndDraw();
+  window.addEventListener('resize', () => { resize(); });
+  return { destroy: () => { if(rafId) cancelAnimationFrame(rafId); } };
+}
+
+function ensureSnowCaps(){
+  document.querySelectorAll('.snow-cap-host').forEach(host => {
+    if(!snowCapControllers.has(host)){
+      const ctrl = createSnowCapController(host);
+      if(ctrl) snowCapControllers.set(host, ctrl);
+    }
+  });
+}
+
+function buildCardHtml(p){
+  const freshnessTxt = `${p.freshness.age_days}${t('daysOld')}`;
+  const labelTxt = p.simulated ? t('simulated') : t('realData');
+  const advRange = Array.isArray(p.advisory_says.min_temp_c_range) ? p.advisory_says.min_temp_c_range : null;
+  const advRangeTxt = advRange && advRange.length === 2 ? `${advRange[0]}–${advRange[1]}°C` : '—';
+
+  const advisoryBody = LANG === 'mr'
+    ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}) · पत्रकातील किमान तापमान अंदाज: <b>${advRangeTxt}</b>`
+    : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}) · Bulletin min-temp forecast: <b>${advRangeTxt}</b>`;
+
+  const forecastBody = LANG === 'mr'
+    ? `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C`
+    : `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C`;
+
+  const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('dryRunText')} · ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} · ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C · ${t('coordinatorApprovalRequired')}`;
+
+  // ===== Approval limits strip =====
+  const ap = p.approval || null;
+  const maxSends = Number((ap && ap.max_sends) || 5);
+  const used = Number((ap && ap.sends_used) || 0);
+  const left = Math.max(0, maxSends - used);
+
+  let expiresTxt = '—';
+  if(ap && ap.expires_at){
+    const exp = new Date(String(ap.expires_at).replace('Z','+00:00'));
+    const day = exp.toLocaleDateString(undefined, { day:'2-digit', month:'short' });
+    const daysLeft = Math.max(0, Math.ceil((exp.getTime() - Date.now()) / (1000*60*60*24)));
+    expiresTxt = LANG === 'mr'
+      ? `${day} पर्यंत (${daysLeft} दिवस शिल्लक)`
+      : `${day} (${daysLeft} days left)`;
+  }
+
+  let statusBadgeClass = 'gray';
+  if(p.approval_status === 'ACTIVE') statusBadgeClass = 'green';
+  else if(p.approval_status === 'REVOKED' || p.approval_status === 'EXPIRED' || p.approval_status === 'MAX_SENDS_REACHED') statusBadgeClass = 'red';
+
+  const pct = Math.min(100, Math.round((used / maxSends) * 100));
+
+  const limitsStrip = `
+    <div class="limits-strip">
+      <div class="limit-block">
+        <div class="limit-label">${t('limitsTitle')}</div>
+        <div class="limit-value">
+          <b>${left}</b> ${t('limitsLeftOf')} ${maxSends} ${t('limitsSendsLeft')}
+          <div class="limit-bar"><div class="limit-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      </div>
+      <div class="limit-block">
+        <div class="limit-label">${t('limitsExpiry')}</div>
+        <div class="limit-value">${expiresTxt}</div>
+      </div>
+      <div class="limit-block">
+        <div class="limit-label">${t('limitsScope')}</div>
+        <div class="limit-value">${t('limitsScopeText').replace('{district}', p.district)}</div>
+      </div>
+    </div>`;
+
+  const ai = p.ai_agent || {};
+  const aiBadge = ai.mode === 'grounded_ai_agent'
+    ? `<span class="badge ai-badge">${t('aiGrounded')}</span>`
+    : `<span class="badge ai-badge">${t('aiFallback')}</span>`;
+
+  const sendDisabled = (p.approval_status !== 'ACTIVE') ? 'disabled' : '';
+
+  return `
+    <canvas class="snowcap"></canvas>
+    <div class="card-head">
+      <h2>${p.alert_type} — ${p.district} (${p.district_mr || ''}) — ${p.date}</h2>
+      <span class="badge ${p.simulated?'sim':'real'}">${labelTxt}</span>
+      <span class="badge ${p.freshness.banner}">${freshnessTxt}</span>
+      <span class="badge ${statusBadgeClass}">${t('approvalLabel')}: ${statusText(p.approval_status)}</span>
+      ${aiBadge}
+    </div>
+    ${limitsStrip}
+    <div class="marathi-box">
+      <div class="marathi-label">${t('marathiBoxLabel')}</div>
+      <p class="marathi-text">${p.message_mr}</p>
+    </div>
+    <div class="grid">
+      <div class="panel"><h3>${t('advisoryTitle')}</h3><p>${advisoryBody}</p></div>
+      <div class="panel"><h3>${t('forecastTitle')}</h3><p>${forecastBody}</p></div>
+    </div>
+    <div class="dry-run">${dryRunTxt}</div>
+    <div class="actions">
+      <button class="action approve" onclick="act('/api/approve','${p.proposal_id}')">${t('approveBtn')}</button>
+      <button class="action send" ${sendDisabled} onclick="act('/api/send','${p.proposal_id}')">${t('sendBtn')}</button>
+      <button class="action revoke" onclick="act('/api/revoke','${p.proposal_id}')">${t('revokeBtn')}</button>
+    </div>`;
+}
+
+function updateCardInPlace(cardEl, p){
+  const snowCanvas = cardEl.querySelector('.snowcap');
+  cardEl.classList.toggle('sim-card', !!p.simulated);
+  cardEl.classList.toggle('real-card', !p.simulated);
+
+  const temp = document.createElement('div');
+  temp.innerHTML = buildCardHtml(p);
+  const freshCanvas = temp.querySelector('.snowcap');
+  if(freshCanvas) temp.removeChild(freshCanvas);
+
+  Array.from(cardEl.children).forEach(child => {
+    if(child !== snowCanvas) cardEl.removeChild(child);
+  });
+  while(temp.firstChild) cardEl.appendChild(temp.firstChild);
 }
 
 async function load(){
@@ -596,90 +795,34 @@ async function load(){
     const el = document.getElementById('app');
     if(!d.proposals || !d.proposals.length){
       el.innerHTML = '<div class="card"><p>' + t('noProposals') + '</p></div>';
-      document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
+      ensureSnowCaps();
       return;
     }
-    el.innerHTML = d.proposals.map(p => {
-      const freshnessTxt = `${p.freshness.age_days}${t('daysOld')}`;
-      const labelTxt = p.simulated ? t('simulated') : t('realData');
 
-      const advRange = Array.isArray(p.advisory_says.min_temp_c_range) ? p.advisory_says.min_temp_c_range : null;
-      const advRangeTxt = advRange && advRange.length === 2 ? `${advRange[0]}–${advRange[1]}°C` : '—';
+    const existingCards = new Map();
+    Array.from(el.children).forEach(c => {
+      if(c.dataset && c.dataset.proposalId) existingCards.set(c.dataset.proposalId, c);
+    });
 
-      const advisoryBody = LANG === 'mr'
-        ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}) · पत्रकातील किमान तापमान अंदाज: <b>${advRangeTxt}</b>`
-        : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}) · Bulletin min-temp forecast: <b>${advRangeTxt}</b>`;
-
-      const forecastBody = LANG === 'mr'
-        ? `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C`
-        : `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C`;
-
-      const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('dryRunText')} · ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} · ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C · ${t('coordinatorApprovalRequired')}`;
-
-      let scopeLine = '';
-      if(p.approval && p.approval_status === 'ACTIVE'){
-        const ap = p.approval;
-        const maxSends = Number(ap.max_sends || 5);
-        const used = Number(ap.sends_used || 0);
-        const left = Math.max(0, maxSends - used);
-        let daysLeft = 7;
-        if(ap.expires_at){
-          const exp = new Date(String(ap.expires_at).replace('Z','+00:00'));
-          daysLeft = Math.max(0, Math.ceil((exp.getTime() - Date.now()) / (1000*60*60*24)));
-        }
-        const scopeTpl = t('scopeTemplate')
-          .replace('{district}', p.district)
-          .replace('{days}', String(daysLeft))
-          .replace('{left}', String(left))
-          .replace('{max}', String(maxSends));
-        scopeLine = `<p class="scope-line"><b>${t('scopePrefix')}:</b> ${scopeTpl}</p>`;
-      } else if(p.approval_status === 'REVOKED'){
-        scopeLine = `<p class="scope-line"><b>${t('approvalLabel')}:</b> ${t('statusMap').REVOKED}</p>`;
+    d.proposals.forEach(p => {
+      let cardEl = existingCards.get(p.proposal_id);
+      if(!cardEl){
+        cardEl = document.createElement('div');
+        cardEl.className = 'card snow-cap-host';
+        cardEl.dataset.proposalId = p.proposal_id;
+        cardEl.innerHTML = buildCardHtml(p);
+        el.appendChild(cardEl);
+      } else {
+        updateCardInPlace(cardEl, p);
       }
+    });
 
-      const ai = p.ai_agent || {};
-      const aiBadge = ai.mode === 'grounded_ai_agent'
-        ? `<span class="badge ai-badge">${t('aiGrounded')}</span>`
-        : `<span class="badge ai-badge">${t('aiFallback')}</span>`;
+    const currentIds = new Set(d.proposals.map(p => p.proposal_id));
+    existingCards.forEach((elCard, id) => {
+      if(!currentIds.has(id)) elCard.remove();
+    });
 
-      return `
-      <div class="card ${p.simulated ? 'sim-card' : 'real-card'} snow-cap-host">
-        <canvas class="snowcap"></canvas>
-        <div class="card-head">
-          <h2>${p.alert_type} — ${p.district} (${p.district_mr || ''}) — ${p.date}</h2>
-          <span class="badge ${p.simulated?'sim':'real'}">${labelTxt}</span>
-          <span class="badge ${p.freshness.banner}">${freshnessTxt}</span>
-          <span class="badge gray">${t('approvalLabel')}: ${statusText(p.approval_status)}</span>
-          ${aiBadge}
-        </div>
-        ${scopeLine}
-
-        <div class="marathi-box">
-          <div class="marathi-label">${t('marathiBoxLabel')}</div>
-          <p class="marathi-text">${p.message_mr}</p>
-        </div>
-
-        <div class="grid">
-          <div class="panel">
-            <h3>${t('advisoryTitle')}</h3>
-            <p>${advisoryBody}</p>
-          </div>
-          <div class="panel">
-            <h3>${t('forecastTitle')}</h3>
-            <p>${forecastBody}</p>
-          </div>
-        </div>
-
-        <div class="dry-run">${dryRunTxt}</div>
-
-        <div class="actions">
-          <button class="action approve" onclick="act('/api/approve','${p.proposal_id}')">${t('approveBtn')}</button>
-          <button class="action send" onclick="act('/api/send','${p.proposal_id}')">${t('sendBtn')}</button>
-          <button class="action revoke" onclick="act('/api/revoke','${p.proposal_id}')">${t('revokeBtn')}</button>
-        </div>
-      </div>`;
-    }).join('');
-    document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
+    ensureSnowCaps();
   } catch (e) {
     const el = document.getElementById('app');
     if (el) el.innerHTML = '<div class="card"><p>Failed to load proposals.</p></div>';
@@ -724,7 +867,7 @@ document.getElementById('langBtn').addEventListener('click', () => {
 });
 
 applyStaticLang();
-document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
+ensureSnowCaps();
 load();
 </script></body></html>"""
 
