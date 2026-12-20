@@ -298,6 +298,7 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
 }
 .panel h3{margin:0 0 8px; font-size:.82rem; text-transform:uppercase; letter-spacing:.7px; color:#7dd3fc}
 .panel p{margin:0; font-size:.95rem; line-height:1.6; color:#e2e8f0}
+.ai-panel{margin-top:14px; border-color:rgba(125,211,252,.4)}
 .marathi-box{
   position:relative; margin-top:14px; padding:22px 24px; border-radius:18px;
   background:linear-gradient(145deg, rgba(14,116,144,.28), rgba(7,30,54,.92));
@@ -427,6 +428,19 @@ const I18N = {
     approveBtn: "Approve",
     sendBtn: "Send Alert",
     revokeBtn: "Revoke Approval",
+    aiPanelTitle: "🤖 Grounded AI Agent (Gemini)",
+    aiMode: "Mode",
+    aiModel: "Model",
+    aiFallback: "Fallback used",
+    aiValidation: "Validation",
+    aiGrounding: "Source grounding",
+    aiGroundedOk: "Verified against official bulletin (dosing details omitted from outgoing alert)",
+    aiNoSource: "—",
+    aiYes: "Yes",
+    aiNo: "No",
+    aiModeGrounded: "grounded_ai_agent",
+    aiModeFallback: "template_fallback",
+    aiValidationOk: "source_sentence_in_official_text=true; chemical_dose_check=passed",
     statusMap: {NOT_APPROVED:"NOT_APPROVED", ACTIVE:"ACTIVE", REVOKED:"REVOKED", EXPIRED:"EXPIRED", MAX_SENDS_REACHED:"MAX_SENDS_REACHED"},
     toastApproveTitle: "✅ Approved",
     toastApproveBody: "Scoped approval active for 7 days (max 5 sends).",
@@ -441,7 +455,7 @@ const I18N = {
   },
   mr: {
     langBtn: "🌐 View in English",
-    heroTitle: "❄️ थंड सल्ला — समन्वयक मंजुरी",
+    heroTitle: "❄️ थंड सलाह — समन्वयक मंजुरी",
     heroSub: "सल्ला स्रोत: MPKV राहुरी (AMFU धुळे). हवामान अंदाज: Open-Meteo. सर्व शेतकरी गट/प्राप्तकर्ते नमुना (सिम्युलेटेड) आहेत. कोणताही संदेश पाठवण्यापूर्वी मानवी मंजुरी आवश्यक. औषधाची मात्रा संदेशात समाविष्ट नाही.",
     pillLoc: "📍 शिरपूर / धुळे (महाराष्ट्र)",
     pillThr: "🌾 रब्बी ज्वारी मावा किडी धोका मर्यादा < १५°C",
@@ -469,6 +483,19 @@ const I18N = {
     approveBtn: "मंजूर करा",
     sendBtn: "अलर्ट पाठवा",
     revokeBtn: "मंजुरी रद्द करा",
+    aiPanelTitle: "🤖 ग्राउंडेड AI एजंट (Gemini)",
+    aiMode: "मोड",
+    aiModel: "मॉडेल",
+    aiFallback: "फॉलबॅक वापरला",
+    aiValidation: "व्हॅलिडेशन",
+    aiGrounding: "स्रोत पडताळणी",
+    aiGroundedOk: "अधिकृत सल्ला पत्रकाविरुद्ध पडताळले (आउटगोइंग अलर्टमधून औषधाची मात्रा वगळली)",
+    aiNoSource: "—",
+    aiYes: "हो",
+    aiNo: "नाही",
+    aiModeGrounded: "grounded_ai_agent (ग्राउंडेड)",
+    aiModeFallback: "template_fallback (टेम्प्लेट फॉलबॅक)",
+    aiValidationOk: "अधिकृत मजकुरात वाक्य सापडले=true; औषध मात्रा तपासणी=उत्तीर्ण",
     statusMap: {NOT_APPROVED:"मंजुरी नाही", ACTIVE:"सक्रिय", REVOKED:"रद्द", EXPIRED:"मुदत संपली", MAX_SENDS_REACHED:"जास्तीत जास्त पाठवणे झाले"},
     toastApproveTitle: "✅ मंजूर",
     toastApproveBody: "७ दिवसांसाठी मर्यादित मंजुरी सक्रिय (जास्तीत जास्त ५ मेसेज).",
@@ -708,6 +735,26 @@ async function load(){
 
       const forecastBody = `${p.forecast_now_says.source}, ${p.date} ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b><br>${t('threshold')} ${p.threshold_c}°C · ${t('agrees')} = ${p.forecast_now_says.agrees_with_advisory}`;
 
+      const ai = p.ai_agent || {};
+      const aiMode = ai.mode === 'grounded_ai_agent' ? t('aiModeGrounded') : (ai.mode === 'template_fallback' ? t('aiModeFallback') : (ai.mode || t('aiModeFallback')));
+      const aiFallbackTxt = ai.fallback_used ? t('aiYes') : t('aiNo');
+      const aiValidationTxt = ai.validation === 'source_sentence_in_official_text=true; chemical_dose_check=passed'
+        ? t('aiValidationOk')
+        : (ai.validation || t('aiNoSource'));
+      const aiGroundingTxt = ai.source_sentence ? t('aiGroundedOk') : t('aiNoSource');
+
+      const aiPanel = `
+        <div class="panel ai-panel">
+          <h3>${t('aiPanelTitle')}</h3>
+          <p>
+            <b>${t('aiMode')}:</b> ${aiMode} ·
+            <b>${t('aiModel')}:</b> ${ai.model || 'n/a'} ·
+            <b>${t('aiFallback')}:</b> ${aiFallbackTxt}<br>
+            <b>${t('aiValidation')}:</b> ${aiValidationTxt}<br>
+            <b>${t('aiGrounding')}:</b> ${aiGroundingTxt}
+          </p>
+        </div>`;
+
       const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C.<br><span style="opacity:.85">${t('noChemical')}</span>`;
 
       return `
@@ -735,6 +782,8 @@ async function load(){
             <p>${forecastBody}</p>
           </div>
         </div>
+
+        ${aiPanel}
 
         <div class="dry-run">${dryRunTxt}</div>
 
