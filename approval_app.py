@@ -107,6 +107,12 @@ def api_approve(body):
     if not proposal:
         return {"error": "proposal not found"}, 404
     now = datetime.now(timezone.utc)
+
+    # Preserve sends_used across revoke -> re-approve (do not reset the 5-send quota)
+    existing = _get_approval(proposal_id)
+    prev_used = int(existing.get("sends_used", 0)) if existing else 0
+    prev_max = int(existing.get("max_sends", 5)) if existing else 5
+
     item = {
         "approval_id": proposal_id,
         "proposal_id": proposal_id,
@@ -118,13 +124,13 @@ def api_approve(body):
         "approved_by": "coordinator_sample_1",
         "approved_at": now.isoformat(),
         "expires_at": (now + timedelta(days=7)).isoformat(),
-        "max_sends": 5,
-        "sends_used": 0,
+        "max_sends": prev_max,
+        "sends_used": prev_used,
         "revoked": False,
-        "scope": f"alert_type={proposal['alert_type']}; district={proposal['district']}; template={proposal.get('template_id')}; max_sends=5; expires_7d",
+        "scope": f"alert_type={proposal['alert_type']}; district={proposal['district']}; template={proposal.get('template_id')}; max_sends={prev_max}; expires_7d",
     }
     approvals_tbl.put_item(Item=item)
-    _put_audit("APPROVE", {"approval_id": proposal_id, "scope": item["scope"]})
+    _put_audit("APPROVE", {"approval_id": proposal_id, "scope": item["scope"], "sends_used_preserved": prev_used})
     return {"status": "approved", "approval": _decimal_to_num(item)}, 200
 
 
@@ -426,8 +432,7 @@ const I18N = {
     limitsLeftOf: "of",
     limitsSendsLeft: "sends left",
     limitsExpiry: "Expiry",
-    limitsScope: "Alert count",
-    limitsScopeText: "1 alert type"
+    limitsScope: "Active alerts"
   },
   mr: {
     langBtn: "🌐 View in English",
@@ -472,8 +477,7 @@ const I18N = {
     limitsLeftOf: "पैकी",
     limitsSendsLeft: "मेसेज शिल्लक",
     limitsExpiry: "मुदत",
-    limitsScope: "अलर्ट संख्या",
-    limitsScopeText: "1 अलर्ट प्रकार"
+    limitsScope: "सक्रिय अलर्ट"
   }
 };
 
@@ -676,7 +680,7 @@ function ensureSnowCaps(){
   });
 }
 
-function buildCardHtml(p){
+function buildCardHtml(p, totalAlerts){
   const freshnessTxt = `${p.freshness.age_days}${t('daysOld')}`;
   const labelTxt = p.simulated ? t('simulated') : t('realData');
   const advRange = Array.isArray(p.advisory_says.min_temp_c_range) ? p.advisory_says.min_temp_c_range : null;
@@ -712,6 +716,7 @@ function buildCardHtml(p){
   else if(p.approval_status === 'REVOKED' || p.approval_status === 'EXPIRED' || p.approval_status === 'MAX_SENDS_REACHED') statusBadgeClass = 'red';
 
   const pct = Math.min(100, Math.round((used / maxSends) * 100));
+  const alertCount = Number(totalAlerts || 1);
 
   const limitsStrip = `
     <div class="limits-strip">
@@ -728,7 +733,7 @@ function buildCardHtml(p){
       </div>
       <div class="limit-block">
         <div class="limit-label">${t('limitsScope')}</div>
-        <div class="limit-value">${t('limitsScopeText')}</div>
+        <div class="limit-value"><b>${alertCount}</b></div>
       </div>
     </div>`;
 
@@ -759,13 +764,13 @@ function buildCardHtml(p){
     </div>`;
 }
 
-function updateCardInPlace(cardEl, p){
+function updateCardInPlace(cardEl, p, totalAlerts){
   const snowCanvas = cardEl.querySelector('.snowcap');
   cardEl.classList.toggle('sim-card', !!p.simulated);
   cardEl.classList.toggle('real-card', !p.simulated);
 
   const temp = document.createElement('div');
-  temp.innerHTML = buildCardHtml(p);
+  temp.innerHTML = buildCardHtml(p, totalAlerts);
   const freshCanvas = temp.querySelector('.snowcap');
   if(freshCanvas) temp.removeChild(freshCanvas);
 
@@ -787,7 +792,7 @@ async function load(){
       return;
     }
 
-    // Note: full rebuild is fine for a single proposal; in-place update keeps snow caps stable when action triggers reload.
+    const totalAlerts = d.proposals.length;
     const existingCards = new Map();
     Array.from(el.children).forEach(c => {
       if(c.dataset && c.dataset.proposalId) existingCards.set(c.dataset.proposalId, c);
@@ -799,10 +804,10 @@ async function load(){
         cardEl = document.createElement('div');
         cardEl.className = 'card snow-cap-host';
         cardEl.dataset.proposalId = p.proposal_id;
-        cardEl.innerHTML = buildCardHtml(p);
+        cardEl.innerHTML = buildCardHtml(p, totalAlerts);
         el.appendChild(cardEl);
       } else {
-        updateCardInPlace(cardEl, p);
+        updateCardInPlace(cardEl, p, totalAlerts);
       }
     });
 
