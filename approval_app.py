@@ -279,7 +279,6 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
 .yellow{background:rgba(133,77,14,.9); color:#fef3c7}
 .red{background:rgba(153,27,27,.9); color:#fee2e2}
 .gray{background:rgba(51,65,85,.9); color:#e2e8f0}
-.ai-badge{background:rgba(56,189,248,.16); color:#e0f2fe; border:1px solid rgba(125,211,252,.4)}
 .grid{display:grid; grid-template-columns:1.35fr .95fr; gap:16px; margin-top:14px}
 @media(max-width:880px){.grid{grid-template-columns:1fr}}
 .panel{
@@ -334,9 +333,9 @@ button.action[disabled]{opacity:.45; cursor:not-allowed; filter:grayscale(.2)}
 .toast-close{position:absolute; top:12px; right:14px; background:transparent; border:0; color:#94a3b8; font-size:1.2rem; cursor:pointer}
 @media (prefers-reduced-motion: reduce){ #snow{display:none} }
 
-/* NEW: approval limits strip */
+/* Approval limits strip */
 .limits-strip{
-  display:grid; grid-template-columns:1.1fr 1fr 1.2fr; gap:12px;
+  display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:12px;
   margin:10px 0 14px; padding:12px 14px; border-radius:14px;
   background:rgba(8,20,38,.55); border:1px solid rgba(148,163,184,.18);
 }
@@ -411,8 +410,6 @@ const I18N = {
     approveBtn: "Approve",
     sendBtn: "Send Alert",
     revokeBtn: "Revoke Approval",
-    aiGrounded: "Drafted by Gemini · source sentence ✓ · no dose ✓",
-    aiFallback: "Template fallback",
     statusMap: {NOT_APPROVED:"NOT_APPROVED", ACTIVE:"ACTIVE", REVOKED:"REVOKED", EXPIRED:"EXPIRED", MAX_SENDS_REACHED:"MAX_SENDS_REACHED"},
     toastApproveTitle: "✅ Approved",
     toastApproveBody: "Scoped approval active.",
@@ -430,8 +427,8 @@ const I18N = {
     limitsLeftOf: "of",
     limitsSendsLeft: "sends left",
     limitsExpiry: "Expiry",
-    limitsScope: "Scope",
-    limitsScopeText: "1 alert type · {district} · 1 template"
+    limitsScope: "Alert count",
+    limitsScopeText: "1 alert type"
   },
   mr: {
     langBtn: "🌐 View in English",
@@ -459,8 +456,6 @@ const I18N = {
     approveBtn: "मंजूर करा",
     sendBtn: "अलर्ट पाठवा",
     revokeBtn: "मंजुरी रद्द करा",
-    aiGrounded: "Gemini ने मसुदा तयार केला · स्रोत वाक्य ✓ · औषध नाही ✓",
-    aiFallback: "टेम्प्लेट फॉलबॅक",
     statusMap: {NOT_APPROVED:"मंजुरी नाही", ACTIVE:"सक्रिय", REVOKED:"रद्द", EXPIRED:"मुदत संपली", MAX_SENDS_REACHED:"जास्तीत जास्त पाठवणे झाले"},
     toastApproveTitle: "✅ मंजूर",
     toastApproveBody: "मर्यादित मंजुरी सक्रिय.",
@@ -478,8 +473,8 @@ const I18N = {
     limitsLeftOf: "पैकी",
     limitsSendsLeft: "मेसेज शिल्लक",
     limitsExpiry: "मुदत",
-    limitsScope: "व्याप्ती",
-    limitsScopeText: "1 अलर्ट प्रकार · {district} · 1 टेम्पलेट"
+    limitsScope: "अलर्ट संख्या",
+    limitsScopeText: "1 अलर्ट प्रकार"
   }
 };
 
@@ -518,7 +513,7 @@ function hideToast(){
   if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; }
 }
 
-// ===== Snowfall canvas (global) =====
+// ===== Snowfall canvas =====
 (function(){
   const canvas = document.getElementById('snow');
   const ctx = canvas.getContext('2d');
@@ -698,7 +693,6 @@ function buildCardHtml(p){
 
   const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('dryRunText')} · ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} · ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C · ${t('coordinatorApprovalRequired')}`;
 
-  // ===== Approval limits strip =====
   const ap = p.approval || null;
   const maxSends = Number((ap && ap.max_sends) || 5);
   const used = Number((ap && ap.sends_used) || 0);
@@ -735,14 +729,9 @@ function buildCardHtml(p){
       </div>
       <div class="limit-block">
         <div class="limit-label">${t('limitsScope')}</div>
-        <div class="limit-value">${t('limitsScopeText').replace('{district}', p.district)}</div>
+        <div class="limit-value">${t('limitsScopeText')}</div>
       </div>
     </div>`;
-
-  const ai = p.ai_agent || {};
-  const aiBadge = ai.mode === 'grounded_ai_agent'
-    ? `<span class="badge ai-badge">${t('aiGrounded')}</span>`
-    : `<span class="badge ai-badge">${t('aiFallback')}</span>`;
 
   const sendDisabled = (p.approval_status !== 'ACTIVE') ? 'disabled' : '';
 
@@ -753,7 +742,6 @@ function buildCardHtml(p){
       <span class="badge ${p.simulated?'sim':'real'}">${labelTxt}</span>
       <span class="badge ${p.freshness.banner}">${freshnessTxt}</span>
       <span class="badge ${statusBadgeClass}">${t('approvalLabel')}: ${statusText(p.approval_status)}</span>
-      ${aiBadge}
     </div>
     ${limitsStrip}
     <div class="marathi-box">
