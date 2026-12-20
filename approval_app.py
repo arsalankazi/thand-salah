@@ -158,14 +158,14 @@ def api_send(body):
         return {"status": "already_sent", "idempotency_key": idem_key, "previous_message_id": existing.get("message_id")}, 200
 
     message = (
-        f"[Thand Salah Alert — {'SIMULATED DEMO' if proposal.get('simulated') else 'REAL DATA'}]\n"
+        f"[Thand Salah SAMPLE ALERT | real bulletin + real forecast | simulated recipient]\n"
         f"District: {proposal['district']} ({proposal.get('district_mr', '')})\n"
         f"Date: {proposal['date']} | Type: {proposal['alert_type']}\n\n"
         f"{proposal['message_mr']}\n\n"
         f"Advisory: {proposal['advisory_says']['source']} (dated {proposal['advisory_says']['bulletin_date']})\n"
-        f"Forecast: {proposal['forecast_now_says']['source']}, min {proposal['forecast_now_says']['min_temp_c']}°C\n"
+        f"Forecast for night of {proposal['date']}: {proposal['forecast_now_says']['min_temp_c']}°C minimum\n"
         f"Freshness: {proposal['freshness']['age_days']} days old ({proposal['freshness']['banner']} / {proposal['freshness']['confidence']} confidence)\n"
-        f"Note: No chemical doses included. Consult official bulletin / local agriculture office."
+        f"Note: Demo only, not an official advisory. Coordinator has reviewed this message."
     )
     msg_id = None
     if TOPIC_ARN:
@@ -224,9 +224,7 @@ HTML = """<!doctype html>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+Devanagari:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg1:#071426; --bg2:#0d213d; --bg3:#132e52;
   --card:rgba(15, 32, 56, .78);
-  --ice:#bae6fd; --ice2:#7dd3fc; --snow:#f0f9ff;
   --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --blue:#38bdf8;
 }
 *{box-sizing:border-box}
@@ -248,25 +246,22 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
   border:1px solid rgba(186,230,253,.22);
   box-shadow:0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
 }
-.hero-top{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px}
-.hero h1{
-  margin:0 0 6px; font-size:clamp(1.5rem, 3vw, 2.2rem); font-weight:800; color:#f8fafc;
-  text-shadow:0 2px 18px rgba(56,189,248,.28);
-}
+.hero-top{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:8px}
+.hero h1{margin:0 0 6px; font-size:clamp(1.5rem, 3vw, 2.2rem); font-weight:800; color:#f8fafc}
 .hero .sub{margin:0; color:#cbd5e1; font-size:.93rem; line-height:1.5}
-.winter-pill{
+.winter-pill, .demo-pill{
   display:inline-flex; align-items:center; gap:8px; font-size:.78rem; font-weight:700;
   padding:6px 12px; border-radius:999px;
   background:rgba(56,189,248,.14); border:1px solid rgba(125,211,252,.35); color:#e0f2fe;
   letter-spacing:.4px; text-transform:uppercase;
 }
+.demo-pill{background:rgba(146,64,14,.35); border-color:rgba(251,191,36,.5); color:#fef3c7}
 .lang-toggle{
   display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none;
   padding:8px 14px; border-radius:999px; border:1px solid rgba(125,211,252,.45);
   background:rgba(8,47,73,.75); color:#e0f2fe; font-weight:800; font-size:.85rem;
-  transition:transform .12s ease, background .12s ease;
+  margin-left:auto;
 }
-.lang-toggle:hover{transform:translateY(-1px); background:rgba(14,116,144,.65)}
 .card{
   position:relative; margin-top:18px; padding:22px 22px 18px; border-radius:20px;
   background:var(--card); backdrop-filter:blur(10px);
@@ -277,13 +272,15 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
 .card.sim-card{border-left:6px solid var(--amber)}
 .card-head{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px}
 .card-head h2{margin:0; font-size:clamp(1.15rem, 2vw, 1.45rem); color:#f8fafc}
-.badge{padding:5px 10px; border-radius:999px; font-size:.76rem; font-weight:800; letter-spacing:.2px}
+.badge{padding:5px 10px; border-radius:999px; font-size:.76rem; font-weight:800}
 .real{background:rgba(22,101,52,.85); color:#dcfce7; border:1px solid rgba(74,222,128,.35)}
 .sim{background:rgba(146,64,14,.88); color:#fef3c7; border:1px solid rgba(251,191,36,.4)}
 .green{background:rgba(22,101,52,.85); color:#dcfce7}
 .yellow{background:rgba(133,77,14,.9); color:#fef3c7}
 .red{background:rgba(153,27,27,.9); color:#fee2e2}
 .gray{background:rgba(51,65,85,.9); color:#e2e8f0}
+.ai-badge{background:rgba(56,189,248,.16); color:#e0f2fe; border:1px solid rgba(125,211,252,.4)}
+.scope-line{margin:8px 0 0; font-size:.85rem; color:#93c5fd}
 .grid{display:grid; grid-template-columns:1.35fr .95fr; gap:16px; margin-top:14px}
 @media(max-width:880px){.grid{grid-template-columns:1fr}}
 .panel{
@@ -296,7 +293,6 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
   position:relative; margin-top:14px; padding:22px 24px; border-radius:18px;
   background:linear-gradient(145deg, rgba(14,116,144,.28), rgba(7,30,54,.92));
   border:1.5px solid rgba(125,211,252,.55);
-  box-shadow:0 0 0 1px rgba(255,255,255,.05) inset, 0 12px 36px rgba(2,132,199,.18);
 }
 .marathi-label{
   display:inline-flex; align-items:center; gap:8px; font-size:.78rem; font-weight:800;
@@ -307,7 +303,6 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
   font-size:clamp(1.28rem, 2.5vw, 1.7rem) !important;
   line-height:1.75 !important; font-weight:700; color:#f8fafc !important;
   margin:0; white-space:pre-wrap;
-  text-shadow:0 1px 10px rgba(125,211,252,.25);
 }
 .dry-run{
   margin-top:14px; padding:12px 14px; border-radius:12px;
@@ -315,19 +310,12 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
   font-size:.93rem; line-height:1.55; color:#e0f2fe;
 }
 .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
-button.action{
-  padding:12px 18px; border:0; border-radius:12px; cursor:pointer; font-weight:800;
-  font-size:.92rem; transition:transform .12s ease, filter .12s ease;
-}
-button.action:hover{transform:translateY(-2px); filter:brightness(1.05)}
+button.action{padding:12px 18px; border:0; border-radius:12px; cursor:pointer; font-weight:800; font-size:.92rem}
 .approve{background:linear-gradient(180deg,#4ade80,#16a34a); color:#052e16}
 .send{background:linear-gradient(180deg,#7dd3fc,#0ea5e9); color:#082f49}
 .revoke{background:linear-gradient(180deg,#f87171,#dc2626); color:#fff}
 .footer{margin-top:24px; font-size:.8rem; color:#94a3b8; text-align:center}
-.snowcap{
-  position:absolute; left:12px; right:12px; top:-8px; height:26px;
-  width:calc(100% - 24px); pointer-events:none; z-index:3;
-}
+.snowcap{position:absolute; left:12px; right:12px; top:-8px; height:26px; width:calc(100% - 24px); pointer-events:none; z-index:3}
 .toast{
   position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96);
   z-index:9999; min-width:320px; max-width:min(620px, 92vw);
@@ -335,20 +323,15 @@ button.action:hover{transform:translateY(-2px); filter:brightness(1.05)}
   background:rgba(6,18,36,.97); color:#f8fafc;
   border:2.5px solid #38bdf8; box-shadow:0 28px 90px rgba(0,0,0,.72);
   opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
-  font-family:'Inter','Noto Sans Devanagari',sans-serif;
   text-align:center;
 }
 .toast.show{opacity:1; transform:translate(-50%,-50%) scale(1); pointer-events:auto}
-.toast.ok{border-color:#22c55e; box-shadow:0 28px 90px rgba(34,197,94,.35)}
-.toast.warn{border-color:#f59e0b; box-shadow:0 28px 90px rgba(245,158,11,.35)}
-.toast.err{border-color:#ef4444; box-shadow:0 28px 90px rgba(239,68,68,.35)}
-.toast h3{margin:0 0 10px; font-size:1.5rem; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px}
-.toast p{margin:0; font-size:1.08rem; line-height:1.55; color:#e2e8f0}
-.toast-close{
-  position:absolute; top:12px; right:14px; background:transparent; border:0;
-  color:#94a3b8; font-size:1.2rem; cursor:pointer; font-weight:800;
-}
-.toast-close:hover{color:#fff}
+.toast.ok{border-color:#22c55e}
+.toast.warn{border-color:#f59e0b}
+.toast.err{border-color:#ef4444}
+.toast h3{margin:0 0 10px; font-size:1.5rem; font-weight:800}
+.toast p{margin:0; font-size:1.08rem; color:#e2e8f0}
+.toast-close{position:absolute; top:12px; right:14px; background:transparent; border:0; color:#94a3b8; font-size:1.2rem; cursor:pointer}
 @media (prefers-reduced-motion: reduce){ #snow{display:none} }
 </style></head><body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -364,6 +347,7 @@ button.action:hover{transform:translateY(-2px); filter:brightness(1.05)}
     <canvas class="snowcap"></canvas>
     <div class="hero-top">
       <div class="winter-pill">❄️ Winter Hacks · Bharat Builds Tour</div>
+      <div class="demo-pill" id="demoPill">DEMO · simulated recipients</div>
       <button id="langBtn" class="lang-toggle" type="button">🌐 मराठीत पहा</button>
     </div>
     <h1 id="heroTitle">❄️ Thand Salah — Coordinator Approval</h1>
@@ -373,7 +357,7 @@ button.action:hover{transform:translateY(-2px); filter:brightness(1.05)}
   <div id="app" style="margin-top:6px">Loading proposals...</div>
 
   <div class="footer">
-    <span id="footerText">Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins)</span>
+    <span id="footerText">Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins) • Demo only, not an official advisory.</span>
   </div>
 </div>
 
@@ -383,7 +367,8 @@ const I18N = {
     langBtn: "🌐 मराठीत पहा",
     heroTitle: "❄️ Thand Salah — Coordinator Approval",
     heroSub: "MPKV Rahuri advisory + Open-Meteo forecast → coordinator-approved Marathi alert.",
-    footerText: "Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins)",
+    demoPill: "DEMO · simulated recipients",
+    footerText: "Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins) • Demo only, not an official advisory.",
     noProposals: "No proposals (quiet by default — no threshold crossed).",
     realData: "Based on latest forecast",
     simulated: "SIMULATED / FAULT SWITCH (demo only)",
@@ -395,19 +380,22 @@ const I18N = {
     minTemp: "min",
     threshold: "Threshold",
     dryRun: "Dry-run",
-    willGoTo: "Will send to",
-    sampleGroups: "sample farmer groups",
+    dryRunText: "Demo: 1 email to a sample coordinator address. 3 farmer groups are simulated.",
     advisoryIs: "Advisory",
     daysOld2: "days old",
     forecastSays: "Forecast",
     vsThreshold: "vs threshold",
-    noChemical: "No chemical doses. Coordinator's approval required.",
+    coordinatorApprovalRequired: "Coordinator's approval required.",
     approveBtn: "Approve",
     sendBtn: "Send Alert",
     revokeBtn: "Revoke Approval",
+    aiGrounded: "Drafted by Gemini · source sentence ✓ · no dose ✓",
+    aiFallback: "Template fallback",
     statusMap: {NOT_APPROVED:"NOT_APPROVED", ACTIVE:"ACTIVE", REVOKED:"REVOKED", EXPIRED:"EXPIRED", MAX_SENDS_REACHED:"MAX_SENDS_REACHED"},
+    scopePrefix: "Scope",
+    scopeTemplate: "1 alert type · {district} · 1 template · expires in {days} days · {left} of {max} sends left",
     toastApproveTitle: "✅ Approved",
-    toastApproveBody: "Scoped approval active for 7 days (max 5 sends).",
+    toastApproveBody: "Scoped approval active.",
     toastSentTitle: "📬 Alert Sent",
     toastSentBody: "SNS email sent to sample coordinator inbox.",
     toastAlreadyTitle: "⚠️ Already Sent",
@@ -423,7 +411,8 @@ const I18N = {
     langBtn: "🌐 View in English",
     heroTitle: "❄️ थंड सल्ला — समन्वयक मंजुरी",
     heroSub: "MPKV राहुरी सल्ला + Open-Meteo हवामान अंदाज → समन्वयकाच्या मंजुरीने मराठी अलर्ट.",
-    footerText: "श्रेय: Open-Meteo (हवामान अंदाज) • MPKV राहुरी (कृषी सल्ला पत्रके)",
+    demoPill: "डेमो · नमुना प्राप्तकर्ते",
+    footerText: "श्रेय: Open-Meteo (हवामान अंदाज) • MPKV राहुरी (कृषी सल्ला पत्रके) • फक्त डेमो, अधिकृत सल्ला नाही.",
     noProposals: "कोणतेही प्रस्ताव नाहीत (डिफॉल्टनुसार शांत — मर्यादा ओलांडली नाही).",
     realData: "नवीनतम हवामान अंदाजावर आधारित",
     simulated: "सिम्युलेटेड / फॉल्ट स्विच (फक्त डेमो)",
@@ -435,19 +424,22 @@ const I18N = {
     minTemp: "किमान",
     threshold: "मर्यादा",
     dryRun: "ड्राय-रन",
-    willGoTo: "पाठवले जाईल",
-    sampleGroups: "नमुना शेतकरी गटांना",
+    dryRunText: "डेमो: नमुना समन्वयक पत्त्यावर 1 ईमेल. 3 शेतकरी गट सिम्युलेटेड आहेत.",
     advisoryIs: "सल्ला",
     daysOld2: "दिवस जुना",
     forecastSays: "अंदाज",
     vsThreshold: "विरुद्ध मर्यादा",
-    noChemical: "औषध मात्रा नाही. समन्वयकाची मंजुरी आवश्यक.",
+    coordinatorApprovalRequired: "समन्वयकाची मंजुरी आवश्यक.",
     approveBtn: "मंजूर करा",
     sendBtn: "अलर्ट पाठवा",
     revokeBtn: "मंजुरी रद्द करा",
+    aiGrounded: "Gemini ने मसुदा तयार केला · स्रोत वाक्य ✓ · औषध नाही ✓",
+    aiFallback: "टेम्प्लेट फॉलबॅक",
     statusMap: {NOT_APPROVED:"मंजुरी नाही", ACTIVE:"सक्रिय", REVOKED:"रद्द", EXPIRED:"मुदत संपली", MAX_SENDS_REACHED:"जास्तीत जास्त पाठवणे झाले"},
+    scopePrefix: "मर्यादा",
+    scopeTemplate: "1 अलर्ट प्रकार · {district} · 1 टेम्प्लेट · {days} दिवसांत मुदत · {max} पैकी {left} मेसेज शिल्लक",
     toastApproveTitle: "✅ मंजूर",
-    toastApproveBody: "७ दिवसांसाठी मर्यादित मंजुरी सक्रिय (जास्तीत जास्त ५ मेसेज).",
+    toastApproveBody: "मर्यादित मंजुरी सक्रिय.",
     toastSentTitle: "📬 अलर्ट पाठवला",
     toastSentBody: "नमुना समन्वयक इनबॉक्सवर SNS ईमेल पाठवला.",
     toastAlreadyTitle: "⚠️ आधीच पाठवलेला",
@@ -475,6 +467,7 @@ function applyStaticLang(){
   setText('langBtn', 'langBtn');
   setText('heroTitle', 'heroTitle');
   setText('heroSub', 'heroSub');
+  setText('demoPill', 'demoPill');
   setText('footerText', 'footerText');
 }
 
@@ -500,141 +493,100 @@ function hideToast(){
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, flakes = [];
   const pointer = { x: -9999, y: -9999, active: false };
-
-  function resize(){
-    W = canvas.width = window.innerWidth;
-    H = canvas.height = window.innerHeight;
-    init();
-  }
+  function resize(){ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; init(); }
   function init(){
     const density = Math.min(140, Math.max(70, Math.floor((W * H) / 14000)));
     flakes = [];
     for(let i = 0; i < density; i++){
       const depth = Math.random();
       flakes.push({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        depth: depth,
-        r: 0.8 + depth * 3.0 + Math.random() * 0.9,
-        speed: 0.35 + depth * 1.25 + Math.random() * 0.35,
-        drift: (Math.random() - 0.5) * (0.35 + depth * 0.65),
-        alpha: 0.28 + depth * 0.55,
-        wobble: Math.random() * Math.PI * 2,
-        wobbleSpeed: 0.008 + Math.random() * 0.015,
+        x: Math.random()*W, y: Math.random()*H, depth,
+        r: 0.8 + depth*3 + Math.random()*0.9,
+        speed: 0.35 + depth*1.25 + Math.random()*0.35,
+        drift: (Math.random()-0.5)*(0.35+depth*0.65),
+        alpha: 0.28 + depth*0.55,
+        wobble: Math.random()*Math.PI*2,
+        wobbleSpeed: 0.008 + Math.random()*0.015,
         melt: 0
       });
     }
   }
   function draw(){
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0,0,W,H);
     for(const f of flakes){
       const dx = f.x - pointer.x, dy = f.y - pointer.y;
-      const dist = Math.hypot(dx, dy);
-      const clearRadius = 95 + f.depth * 55;
+      const dist = Math.hypot(dx,dy);
+      const clearRadius = 95 + f.depth*55;
       if(pointer.active && dist < clearRadius){
-        const force = (1 - dist / clearRadius);
-        f.x += (dx / (dist || 1)) * force * 2.4;
-        f.y += (dy / (dist || 1)) * force * 1.8 - force * 0.5;
-        f.melt = Math.min(1, f.melt + 0.12);
-      } else {
-        f.melt = Math.max(0, f.melt - 0.035);
-      }
+        const force = (1 - dist/clearRadius);
+        f.x += (dx/(dist||1))*force*2.4;
+        f.y += (dy/(dist||1))*force*1.8 - force*0.5;
+        f.melt = Math.min(1, f.melt+0.12);
+      } else f.melt = Math.max(0, f.melt-0.035);
       f.wobble += f.wobbleSpeed;
-      f.x += f.drift + Math.sin(f.wobble) * 0.18;
-      f.y += f.speed * (1 - f.melt * 0.8);
-      if(f.y > H + 12){ f.y = -12; f.x = Math.random() * W; f.melt = 0; }
-      if(f.x < -12) f.x = W + 12;
-      if(f.x > W + 12) f.x = -12;
-      const a = f.alpha * (1 - f.melt * 0.9);
+      f.x += f.drift + Math.sin(f.wobble)*0.18;
+      f.y += f.speed*(1-f.melt*0.8);
+      if(f.y > H+12){ f.y = -12; f.x = Math.random()*W; f.melt = 0; }
+      if(f.x < -12) f.x = W+12;
+      if(f.x > W+12) f.x = -12;
+      const a = f.alpha*(1-f.melt*0.9);
       if(a <= 0.02) continue;
-      if(f.depth > 0.55){
-        ctx.save();
-        ctx.shadowColor = 'rgba(224,242,254,0.55)';
-        ctx.shadowBlur = f.depth * 10;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(240,249,255,' + a + ')';
-        ctx.fill();
-        ctx.restore();
-      } else {
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(224,242,254,' + a + ')';
-        ctx.fill();
-      }
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+      ctx.fillStyle = 'rgba(224,242,254,'+a+')'; ctx.fill();
     }
     requestAnimationFrame(draw);
   }
   window.addEventListener('resize', resize);
-  window.addEventListener('pointermove', (e) => {
-    pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
-  });
+  window.addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true; });
   window.addEventListener('pointerleave', () => { pointer.active = false; });
-  window.addEventListener('pointerdown', (e) => {
-    pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
-  });
-  resize();
-  draw();
+  resize(); draw();
 })();
 
 function setupSnowCap(host){
   const canvas = host.querySelector('.snowcap');
   if(!canvas) return;
   const ctx = canvas.getContext('2d');
-  let w = 0, h = 0, snowPixels = [];
-  const pointer = { x: -9999, y: -9999, hover: false };
+  let w=0,h=0,snowPixels=[];
+  const pointer={x:-9999,y:-9999,hover:false};
   function resize(){
     const rect = host.getBoundingClientRect();
-    w = canvas.width = Math.max(160, Math.floor(rect.width - 24));
+    w = canvas.width = Math.max(160, Math.floor(rect.width-24));
     h = canvas.height = 26;
     buildSnow();
   }
   function buildSnow(){
-    snowPixels = [];
-    let x = 0;
-    while(x < w){
-      const segW = 12 + Math.random() * 26;
-      const bump = 6 + Math.random() * 14;
-      snowPixels.push({ x: x + segW/2, y: bump, rx: segW/2 + Math.random()*5, ry: bump, cleared: 0 });
-      x += segW * 0.78;
+    snowPixels=[]; let x=0;
+    while(x<w){
+      const segW = 12+Math.random()*26, bump = 6+Math.random()*14;
+      snowPixels.push({x:x+segW/2,y:bump,rx:segW/2+Math.random()*5,ry:bump,cleared:0});
+      x += segW*0.78;
     }
   }
   function draw(){
-    ctx.clearRect(0, 0, w, h);
-    ctx.save();
-    ctx.fillStyle = 'rgba(240,249,255,0.92)';
+    ctx.clearRect(0,0,w,h);
+    ctx.save(); ctx.fillStyle='rgba(240,249,255,0.92)';
     for(const b of snowPixels){
       if(b.cleared >= 1) continue;
-      ctx.globalAlpha = (1 - b.cleared) * 0.95;
-      ctx.beginPath();
-      ctx.ellipse(b.x, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha=(1-b.cleared)*0.95;
+      ctx.beginPath(); ctx.ellipse(b.x,0,b.rx,b.ry,0,0,Math.PI*2); ctx.fill();
     }
     ctx.restore();
     if(pointer.hover){
       for(const b of snowPixels){
-        const d = Math.hypot(b.x - pointer.x, b.y - pointer.y);
-        if(d < 55) b.cleared = Math.min(1, b.cleared + 0.14);
-      }
-    }
-    for(const b of snowPixels){
-      if(!pointer.hover && b.cleared > 0 && b.cleared < 1){
-        b.cleared = Math.max(0, b.cleared - 0.004);
+        const d = Math.hypot(b.x-pointer.x, b.y-pointer.y);
+        if(d < 55) b.cleared = Math.min(1, b.cleared+0.14);
       }
     }
     requestAnimationFrame(draw);
   }
-  host.addEventListener('pointermove', (e) => {
+  host.addEventListener('pointermove', e => {
     const rect = canvas.getBoundingClientRect();
-    pointer.x = e.clientX - rect.left;
-    pointer.y = e.clientY - rect.top;
-    pointer.hover = true;
+    pointer.x = e.clientX - rect.left; pointer.y = e.clientY - rect.top; pointer.hover = true;
   });
   host.addEventListener('pointerleave', () => { pointer.hover = false; });
   host.addEventListener('pointerenter', () => { pointer.hover = true; });
-  resize();
-  draw();
-  window.addEventListener('resize', () => { resize(); });
+  resize(); draw();
+  window.addEventListener('resize', () => resize());
 }
 
 async function load(){
@@ -662,7 +614,33 @@ async function load(){
         ? `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C`
         : `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C`;
 
-      const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> · ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} · ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C · ${t('noChemical')}`;
+      const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('dryRunText')} · ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} · ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C · ${t('coordinatorApprovalRequired')}`;
+
+      let scopeLine = '';
+      if(p.approval && p.approval_status === 'ACTIVE'){
+        const ap = p.approval;
+        const maxSends = Number(ap.max_sends || 5);
+        const used = Number(ap.sends_used || 0);
+        const left = Math.max(0, maxSends - used);
+        let daysLeft = 7;
+        if(ap.expires_at){
+          const exp = new Date(String(ap.expires_at).replace('Z','+00:00'));
+          daysLeft = Math.max(0, Math.ceil((exp.getTime() - Date.now()) / (1000*60*60*24)));
+        }
+        const scopeTpl = t('scopeTemplate')
+          .replace('{district}', p.district)
+          .replace('{days}', String(daysLeft))
+          .replace('{left}', String(left))
+          .replace('{max}', String(maxSends));
+        scopeLine = `<p class="scope-line"><b>${t('scopePrefix')}:</b> ${scopeTpl}</p>`;
+      } else if(p.approval_status === 'REVOKED'){
+        scopeLine = `<p class="scope-line"><b>${t('approvalLabel')}:</b> ${t('statusMap').REVOKED}</p>`;
+      }
+
+      const ai = p.ai_agent || {};
+      const aiBadge = ai.mode === 'grounded_ai_agent'
+        ? `<span class="badge ai-badge">${t('aiGrounded')}</span>`
+        : `<span class="badge ai-badge">${t('aiFallback')}</span>`;
 
       return `
       <div class="card ${p.simulated ? 'sim-card' : 'real-card'} snow-cap-host">
@@ -672,7 +650,9 @@ async function load(){
           <span class="badge ${p.simulated?'sim':'real'}">${labelTxt}</span>
           <span class="badge ${p.freshness.banner}">${freshnessTxt}</span>
           <span class="badge gray">${t('approvalLabel')}: ${statusText(p.approval_status)}</span>
+          ${aiBadge}
         </div>
+        ${scopeLine}
 
         <div class="marathi-box">
           <div class="marathi-label">${t('marathiBoxLabel')}</div>
@@ -699,7 +679,6 @@ async function load(){
         </div>
       </div>`;
     }).join('');
-
     document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
   } catch (e) {
     const el = document.getElementById('app');
@@ -716,7 +695,6 @@ async function act(path, id){
       body: JSON.stringify({proposal_id:id, group})
     });
     const d = await r.json();
-
     if(path.includes('approve')){
       if(d.status === 'approved') showToast(t('toastApproveTitle'), t('toastApproveBody'), 'ok');
       else showToast(t('toastErrorTitle'), d.error || 'Approve failed', 'err');
@@ -728,8 +706,7 @@ async function act(path, id){
           : d.reason === 'NOT_APPROVED' ? t('toastBlockedNotApproved')
           : ('Reason: ' + (d.reason || 'blocked'));
         showToast(t('toastBlockedTitle'), reason, 'err');
-      }
-      else showToast(t('toastErrorTitle'), 'Send failed', 'warn');
+      } else showToast(t('toastErrorTitle'), 'Send failed', 'warn');
     } else if(path.includes('revoke')){
       showToast(t('toastRevokeTitle'), t('toastRevokeBody'), 'warn');
     }
