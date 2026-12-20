@@ -226,7 +226,6 @@ HTML = """<!doctype html>
 :root{
   --bg1:#071426; --bg2:#0d213d; --bg3:#132e52;
   --card:rgba(15, 32, 56, .78);
-  --card2:rgba(21, 43, 74, .86);
   --ice:#bae6fd; --ice2:#7dd3fc; --snow:#f0f9ff;
   --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --blue:#38bdf8;
 }
@@ -242,21 +241,21 @@ body{
 }
 body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-serif}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:22px 18px 40px}
+.wrap{position:relative;z-index:2;max-width:1100px;margin:0 auto;padding:22px 18px 40px}
 .hero{
-  position:relative; padding:26px 24px 22px; border-radius:22px; overflow:hidden;
+  position:relative; padding:22px 24px; border-radius:22px; overflow:hidden;
   background:linear-gradient(135deg, rgba(18,42,74,.9), rgba(8,22,42,.86));
   border:1px solid rgba(186,230,253,.22);
   box-shadow:0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
 }
-.hero-top{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
+.hero-top{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px}
 .hero h1{
-  margin:0 0 8px; font-size:clamp(1.55rem, 3.2vw, 2.35rem); letter-spacing:.2px;
-  font-weight:800; color:#f8fafc; text-shadow:0 2px 18px rgba(56,189,248,.28);
+  margin:0 0 6px; font-size:clamp(1.5rem, 3vw, 2.2rem); font-weight:800; color:#f8fafc;
+  text-shadow:0 2px 18px rgba(56,189,248,.28);
 }
-.hero .sub{margin:0; color:#cbd5e1; font-size:.98rem; line-height:1.55; max-width:920px}
+.hero .sub{margin:0; color:#cbd5e1; font-size:.93rem; line-height:1.5}
 .winter-pill{
-  display:inline-flex; align-items:center; gap:8px; font-size:.8rem; font-weight:700;
+  display:inline-flex; align-items:center; gap:8px; font-size:.78rem; font-weight:700;
   padding:6px 12px; border-radius:999px;
   background:rgba(56,189,248,.14); border:1px solid rgba(125,211,252,.35); color:#e0f2fe;
   letter-spacing:.4px; text-transform:uppercase;
@@ -268,11 +267,6 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
   transition:transform .12s ease, background .12s ease;
 }
 .lang-toggle:hover{transform:translateY(-1px); background:rgba(14,116,144,.65)}
-.meta-strip{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
-.pill{
-  font-size:.82rem; padding:7px 12px; border-radius:999px;
-  background:rgba(15,23,42,.62); border:1px solid rgba(148,163,184,.22); color:#cbd5e1;
-}
 .card{
   position:relative; margin-top:18px; padding:22px 22px 18px; border-radius:20px;
   background:var(--card); backdrop-filter:blur(10px);
@@ -298,7 +292,6 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
 }
 .panel h3{margin:0 0 8px; font-size:.82rem; text-transform:uppercase; letter-spacing:.7px; color:#7dd3fc}
 .panel p{margin:0; font-size:.95rem; line-height:1.6; color:#e2e8f0}
-.ai-panel{margin-top:14px; border-color:rgba(125,211,252,.4)}
 .marathi-box{
   position:relative; margin-top:14px; padding:22px 24px; border-radius:18px;
   background:linear-gradient(145deg, rgba(14,116,144,.28), rgba(7,30,54,.92));
@@ -311,9 +304,9 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
 }
 .marathi-text{
   font-family:'Noto Sans Devanagari','Mukta',system-ui,sans-serif;
-  font-size:clamp(1.28rem, 2.5vw, 1.72rem) !important;
+  font-size:clamp(1.28rem, 2.5vw, 1.7rem) !important;
   line-height:1.75 !important; font-weight:700; color:#f8fafc !important;
-  letter-spacing:.1px; margin:0; white-space:pre-wrap;
+  margin:0; white-space:pre-wrap;
   text-shadow:0 1px 10px rgba(125,211,252,.25);
 }
 .dry-run{
@@ -324,39 +317,34 @@ body.lang-mr{font-family:'Noto Sans Devanagari','Inter',system-ui,Arial,sans-ser
 .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
 button.action{
   padding:12px 18px; border:0; border-radius:12px; cursor:pointer; font-weight:800;
-  font-size:.92rem; letter-spacing:.15px; transition:transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  font-size:.92rem; transition:transform .12s ease, filter .12s ease;
 }
 button.action:hover{transform:translateY(-2px); filter:brightness(1.05)}
-button.action:active{transform:translateY(0)}
-.approve{background:linear-gradient(180deg,#4ade80,#16a34a); color:#052e16; box-shadow:0 8px 20px rgba(34,197,94,.28)}
-.send{background:linear-gradient(180deg,#7dd3fc,#0ea5e9); color:#082f49; box-shadow:0 8px 20px rgba(56,189,248,.28)}
-.revoke{background:linear-gradient(180deg,#f87171,#dc2626); color:#fff; box-shadow:0 8px 20px rgba(239,68,68,.25)}
-.result{margin-top:12px; font-size:.84rem; color:#93c5fd; word-break:break-word; min-height:1.2em}
-.footer{margin-top:26px; font-size:.82rem; color:#94a3b8; text-align:center; line-height:1.5}
+.approve{background:linear-gradient(180deg,#4ade80,#16a34a); color:#052e16}
+.send{background:linear-gradient(180deg,#7dd3fc,#0ea5e9); color:#082f49}
+.revoke{background:linear-gradient(180deg,#f87171,#dc2626); color:#fff}
+.footer{margin-top:24px; font-size:.8rem; color:#94a3b8; text-align:center}
 .snowcap{
   position:absolute; left:12px; right:12px; top:-8px; height:26px;
   width:calc(100% - 24px); pointer-events:none; z-index:3;
 }
+/* clean 8-second popup */
 .toast{
   position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96);
-  z-index:9999; min-width:340px; max-width:min(760px, 92vw);
-  padding:24px 26px; border-radius:20px;
+  z-index:9999; min-width:320px; max-width:min(620px, 92vw);
+  padding:26px 28px; border-radius:20px;
   background:rgba(6,18,36,.97); color:#f8fafc;
   border:2.5px solid #38bdf8; box-shadow:0 28px 90px rgba(0,0,0,.72);
   opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
   font-family:'Inter','Noto Sans Devanagari',sans-serif;
+  text-align:center;
 }
 .toast.show{opacity:1; transform:translate(-50%,-50%) scale(1); pointer-events:auto}
 .toast.ok{border-color:#22c55e; box-shadow:0 28px 90px rgba(34,197,94,.35)}
 .toast.warn{border-color:#f59e0b; box-shadow:0 28px 90px rgba(245,158,11,.35)}
 .toast.err{border-color:#ef4444; box-shadow:0 28px 90px rgba(239,68,68,.35)}
-.toast h3{margin:0 0 10px; font-size:1.45rem; font-weight:800; display:flex; align-items:center; gap:10px}
+.toast h3{margin:0 0 10px; font-size:1.5rem; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px}
 .toast p{margin:0; font-size:1.08rem; line-height:1.55; color:#e2e8f0}
-.toast pre{
-  margin:14px 0 0; padding:12px 14px; border-radius:12px;
-  background:rgba(2,6,23,.75); border:1px solid rgba(148,163,184,.25);
-  font-size:.88rem; line-height:1.45; color:#bae6fd; white-space:pre-wrap; word-break:break-word;
-}
 .toast-close{
   position:absolute; top:12px; right:14px; background:transparent; border:0;
   color:#94a3b8; font-size:1.2rem; cursor:pointer; font-weight:800;
@@ -370,7 +358,6 @@ button.action:active{transform:translateY(0)}
   <button class="toast-close" type="button" onclick="hideToast()">✕</button>
   <h3 id="toastTitle"></h3>
   <p id="toastBody"></p>
-  <pre id="toastRaw" style="display:none"></pre>
 </div>
 
 <div class="wrap">
@@ -381,12 +368,7 @@ button.action:active{transform:translateY(0)}
       <button id="langBtn" class="lang-toggle" type="button">🌐 मराठीत पहा</button>
     </div>
     <h1 id="heroTitle">❄️ Thand Salah — Coordinator Approval</h1>
-    <p class="sub" id="heroSub">Advisory source: MPKV Rahuri (AMFU Dhule). Forecast source: Open-Meteo. All farmer groups / recipients are simulated sample data. Human approval required before any send. No chemical doses included.</p>
-    <div class="meta-strip">
-      <span class="pill" id="pillLoc">📍 Shirpur / Dhule (Maharashtra)</span>
-      <span class="pill" id="pillThr">🌾 Rabi Jowar aphid risk threshold &lt; 15°C</span>
-      <span class="pill" id="pillScope">🛡️ Scoped approval · 7 days · max 5 sends</span>
-    </div>
+    <p class="sub" id="heroSub">MPKV Rahuri advisory + Open-Meteo forecast → human-approved Marathi alert (sample demo, no chemical doses).</p>
   </div>
 
   <div id="app" style="margin-top:6px">Loading proposals...</div>
@@ -401,111 +383,83 @@ const I18N = {
   en: {
     langBtn: "🌐 मराठीत पहा",
     heroTitle: "❄️ Thand Salah — Coordinator Approval",
-    heroSub: "Advisory source: MPKV Rahuri (AMFU Dhule). Forecast source: Open-Meteo. All farmer groups / recipients are simulated sample data. Human approval required before any send. No chemical doses included.",
-    pillLoc: "📍 Shirpur / Dhule (Maharashtra)",
-    pillThr: "🌾 Rabi Jowar aphid risk threshold < 15°C",
-    pillScope: "🛡️ Scoped approval · 7 days · max 5 sends",
+    heroSub: "MPKV Rahuri advisory + Open-Meteo forecast → human-approved Marathi alert (sample demo, no chemical doses).",
     footerText: "Credits: Open-Meteo (forecast) • MPKV Rahuri (bulletins)",
     noProposals: "No proposals (quiet by default — no threshold crossed).",
     realData: "Based on latest forecast",
     simulated: "SIMULATED / FAULT SWITCH (demo only)",
     daysOld: " days old",
     approvalLabel: "Approval",
-    marathiBoxLabel: "🗣️ Marathi Alert Message (Main)",
-    advisoryTitle: "Advisory says (official source)",
+    marathiBoxLabel: "🗣️ Marathi Alert Message",
+    advisoryTitle: "Advisory says (official)",
     forecastTitle: "Forecast says (live)",
     minTemp: "min",
     threshold: "Threshold",
     agrees: "agrees",
     dryRun: "Dry-run",
-    willGoTo: "This will go to",
-    sampleGroups: "sample farmers/groups.",
-    advisoryIs: "Advisory is",
-    daysOld2: "days old.",
-    forecastSays: "Forecast says",
+    willGoTo: "Will send to",
+    sampleGroups: "sample farmer groups",
+    advisoryIs: "Advisory",
+    daysOld2: "days old",
+    forecastSays: "Forecast",
     vsThreshold: "vs threshold",
-    noChemical: "No chemical doses included. Human approval required before send.",
+    noChemical: "No chemical doses. Human approval required.",
     approveBtn: "Approve",
     sendBtn: "Send Alert",
     revokeBtn: "Revoke Approval",
-    aiPanelTitle: "🤖 Grounded AI Agent (Gemini)",
-    aiMode: "Mode",
-    aiModel: "Model",
-    aiFallback: "Fallback used",
-    aiValidation: "Validation",
-    aiGrounding: "Source grounding",
-    aiGroundedOk: "Verified against official bulletin (dosing details omitted from outgoing alert)",
-    aiNoSource: "—",
-    aiYes: "Yes",
-    aiNo: "No",
-    aiModeGrounded: "grounded_ai_agent",
-    aiModeFallback: "template_fallback",
-    aiValidationOk: "source_sentence_in_official_text=true; chemical_dose_check=passed",
     statusMap: {NOT_APPROVED:"NOT_APPROVED", ACTIVE:"ACTIVE", REVOKED:"REVOKED", EXPIRED:"EXPIRED", MAX_SENDS_REACHED:"MAX_SENDS_REACHED"},
     toastApproveTitle: "✅ Approved",
     toastApproveBody: "Scoped approval active for 7 days (max 5 sends).",
     toastSentTitle: "📬 Alert Sent",
-    toastSentBody: "SNS email sent successfully.",
+    toastSentBody: "SNS email sent to sample coordinator inbox.",
     toastAlreadyTitle: "⚠️ Already Sent",
     toastAlreadyBody: "Duplicate blocked by idempotency key.",
     toastBlockedTitle: "⛔ Send Blocked",
+    toastBlockedRevoked: "Approval has been revoked. Sends are blocked.",
+    toastBlockedNotApproved: "Please approve before sending.",
     toastRevokeTitle: "🛑 Approval Revoked",
     toastRevokeBody: "All future sends are now blocked.",
     toastErrorTitle: "❌ Error"
   },
   mr: {
     langBtn: "🌐 View in English",
-    heroTitle: "❄️ थंड सलाह — समन्वयक मंजुरी",
-    heroSub: "सल्ला स्रोत: MPKV राहुरी (AMFU धुळे). हवामान अंदाज: Open-Meteo. सर्व शेतकरी गट/प्राप्तकर्ते नमुना (सिम्युलेटेड) आहेत. कोणताही संदेश पाठवण्यापूर्वी मानवी मंजुरी आवश्यक. औषधाची मात्रा संदेशात समाविष्ट नाही.",
-    pillLoc: "📍 शिरपूर / धुळे (महाराष्ट्र)",
-    pillThr: "🌾 रब्बी ज्वारी मावा किडी धोका मर्यादा < १५°C",
-    pillScope: "🛡️ मर्यादित मंजुरी · ७ दिवस · जास्तीत जास्त ५ मेसेज",
+    heroTitle: "❄️ थंड सल्ला — समन्वयक मंजुरी",
+    heroSub: "MPKV राहुरी सल्ला + Open-Meteo हवामान अंदाज → मानवी मंजुरीने मराठी अलर्ट (नमुना डेमो, औषध मात्रा नाही).",
     footerText: "श्रेय: Open-Meteo (हवामान अंदाज) • MPKV राहुरी (कृषी सल्ला पत्रके)",
-    noProposals: "कोणतेही प्रस्ताव नाहीत (डिफॉल्टनुसार शांत — कोणतीही मर्यादा ओलांडली नाही).",
+    noProposals: "कोणतेही प्रस्ताव नाहीत (डिफॉल्टनुसार शांत — मर्यादा ओलांडली नाही).",
     realData: "नवीनतम हवामान अंदाजावर आधारित",
     simulated: "सिम्युलेटेड / फॉल्ट स्विच (फक्त डेमो)",
     daysOld: " दिवस जुने",
     approvalLabel: "मंजुरी",
-    marathiBoxLabel: "🗣️ मराठी संदेश (मुख्य अलर्ट)",
-    advisoryTitle: "अधिकृत सल्ला काय सांगतो?",
-    forecastTitle: "हवामान अंदाज काय सांगतो?",
+    marathiBoxLabel: "🗣️ मराठी अलर्ट संदेश",
+    advisoryTitle: "अधिकृत सल्ला",
+    forecastTitle: "हवामान अंदाज (लाइव्ह)",
     minTemp: "किमान",
     threshold: "मर्यादा",
     agrees: "सहमत",
     dryRun: "ड्राय-रन",
-    willGoTo: "हा संदेश जाईल:",
-    sampleGroups: "नमुना शेतकरी/गटांना.",
-    advisoryIs: "सल्ला पत्रक",
-    daysOld2: "दिवस जुने आहे.",
-    forecastSays: "हवामान अंदाज",
+    willGoTo: "पाठवले जाईल",
+    sampleGroups: "नमुना शेतकरी गटांना",
+    advisoryIs: "सल्ला",
+    daysOld2: "दिवस जुना",
+    forecastSays: "अंदाज",
     vsThreshold: "विरुद्ध मर्यादा",
-    noChemical: "औषधाची मात्रा समाविष्ट नाही. पाठवण्यापूर्वी मानवी मंजुरी आवश्यक.",
+    noChemical: "औषध मात्रा नाही. मानवी मंजुरी आवश्यक.",
     approveBtn: "मंजूर करा",
     sendBtn: "अलर्ट पाठवा",
     revokeBtn: "मंजुरी रद्द करा",
-    aiPanelTitle: "🤖 ग्राउंडेड AI एजंट (Gemini)",
-    aiMode: "मोड",
-    aiModel: "मॉडेल",
-    aiFallback: "फॉलबॅक वापरला",
-    aiValidation: "व्हॅलिडेशन",
-    aiGrounding: "स्रोत पडताळणी",
-    aiGroundedOk: "अधिकृत सल्ला पत्रकाविरुद्ध पडताळले (आउटगोइंग अलर्टमधून औषधाची मात्रा वगळली)",
-    aiNoSource: "—",
-    aiYes: "हो",
-    aiNo: "नाही",
-    aiModeGrounded: "grounded_ai_agent (ग्राउंडेड)",
-    aiModeFallback: "template_fallback (टेम्प्लेट फॉलबॅक)",
-    aiValidationOk: "अधिकृत मजकुरात वाक्य सापडले=true; औषध मात्रा तपासणी=उत्तीर्ण",
     statusMap: {NOT_APPROVED:"मंजुरी नाही", ACTIVE:"सक्रिय", REVOKED:"रद्द", EXPIRED:"मुदत संपली", MAX_SENDS_REACHED:"जास्तीत जास्त पाठवणे झाले"},
     toastApproveTitle: "✅ मंजूर",
     toastApproveBody: "७ दिवसांसाठी मर्यादित मंजुरी सक्रिय (जास्तीत जास्त ५ मेसेज).",
     toastSentTitle: "📬 अलर्ट पाठवला",
-    toastSentBody: "SNS ईमेल यशस्वीरित्या पाठवला.",
+    toastSentBody: "नमुना समन्वयक इनबॉक्सवर SNS ईमेल पाठवला.",
     toastAlreadyTitle: "⚠️ आधीच पाठवलेला",
     toastAlreadyBody: "Idempotency key मुळे डुप्लिकेट रोखले.",
     toastBlockedTitle: "⛔ पाठवणे थांबवले",
+    toastBlockedRevoked: "मंजुरी रद्द आहे. पाठवणे थांबवले आहे.",
+    toastBlockedNotApproved: "पाठवण्यापूर्वी कृपया मंजूर करा.",
     toastRevokeTitle: "🛑 मंजुरी रद्द",
-    toastRevokeBody: "पुढील सर्व मेसेज आता थांबवले आहेत.",
+    toastRevokeBody: "पुढील सर्व मेसेज थांबवले आहेत.",
     toastErrorTitle: "❌ त्रुटी"
   }
 };
@@ -514,50 +468,27 @@ let LANG = localStorage.getItem('ts_lang') || 'en';
 if(!I18N[LANG]) LANG = 'en';
 function t(k){ return (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k; }
 
-const MR_ADVISORY_BY_TYPE = {
-  aphid_risk: "रब्बी ज्वारी: तापमान १५°से. पेक्षा कमी झाल्यास मावा किडीचा प्रादुर्भाव वाढू शकतो. अधिकृत कृषी सल्ला पत्रक किंवा स्थानिक कृषी कार्यालयाशी संपर्क साधा. (औषधाची मात्रा संदेशात दिलेली नाही.)",
-  cold_night_livestock: "पशुधन व पोल्ट्री: थंडीच्या रात्री उबदार ठिकाणी ठेवा; अधिकृत कृषी सल्ला पत्रक पहा.",
-  severe_cold: "तीव्र थंडी: पिके व पशुधनाची काळजी घ्या; अधिकृत कृषी सल्ला पत्रक पहा."
-};
-
 function applyStaticLang(){
   document.documentElement.lang = LANG === 'mr' ? 'mr' : 'en';
   document.body.classList.toggle('lang-mr', LANG === 'mr');
-
   const setText = (id, key) => {
     const el = document.getElementById(id);
     if (el) el.textContent = t(key);
   };
-
   setText('langBtn', 'langBtn');
   setText('heroTitle', 'heroTitle');
   setText('heroSub', 'heroSub');
-  setText('pillLoc', 'pillLoc');
-  setText('pillThr', 'pillThr');
-  setText('pillScope', 'pillScope');
   setText('footerText', 'footerText');
 }
 
-function mrAdvisoryText(p){
-  if(MR_ADVISORY_BY_TYPE[p.alert_type]) return MR_ADVISORY_BY_TYPE[p.alert_type];
-  return "अधिकृत कृषी सल्ला पत्रकातील माहिती; तपशीलासाठी पत्रक पहा.";
-}
 function statusText(s){ return (I18N[LANG].statusMap && I18N[LANG].statusMap[s]) || s; }
 
 let toastTimer = null;
-function showToast(title, body, kind, raw){
+function showToast(title, body, kind){
   const el = document.getElementById('toast');
   el.className = 'toast show ' + (kind || 'ok');
   document.getElementById('toastTitle').textContent = title;
   document.getElementById('toastBody').textContent = body || '';
-  const rawEl = document.getElementById('toastRaw');
-  if(raw){
-    rawEl.style.display = 'block';
-    rawEl.textContent = JSON.stringify(raw, null, 2);
-  } else {
-    rawEl.style.display = 'none';
-    rawEl.textContent = '';
-  }
   if(toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { hideToast(); }, 8000);
 }
@@ -667,13 +598,7 @@ function setupSnowCap(host){
     while(x < w){
       const segW = 12 + Math.random() * 26;
       const bump = 6 + Math.random() * 14;
-      snowPixels.push({
-        x: x + segW / 2,
-        y: bump,
-        rx: segW / 2 + Math.random() * 5,
-        ry: bump,
-        cleared: 0
-      });
+      snowPixels.push({ x: x + segW/2, y: bump, rx: segW/2 + Math.random()*5, ry: bump, cleared: 0 });
       x += segW * 0.78;
     }
   }
@@ -730,32 +655,14 @@ async function load(){
       const labelTxt = p.simulated ? t('simulated') : t('realData');
 
       const advisoryBody = LANG === 'mr'
-        ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}); तापमान श्रेणी ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${mrAdvisoryText(p)}`
-        : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}); min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C.<br>${p.advisory_says.text}`;
+        ? `${p.advisory_says.source} (दि. ${p.advisory_says.bulletin_date}) · तापमान ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C`
+        : `${p.advisory_says.source} (dated ${p.advisory_says.bulletin_date}) · min range ${JSON.stringify(p.advisory_says.min_temp_c_range)}°C`;
 
-      const forecastBody = `${p.forecast_now_says.source}, ${p.date} ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b><br>${t('threshold')} ${p.threshold_c}°C · ${t('agrees')} = ${p.forecast_now_says.agrees_with_advisory}`;
+      const forecastBody = LANG === 'mr'
+        ? `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C (${t('agrees')}=${p.forecast_now_says.agrees_with_advisory})`
+        : `${p.date} · ${t('minTemp')} <b>${p.forecast_now_says.min_temp_c}°C</b> · ${t('threshold')} ${p.threshold_c}°C (${t('agrees')}=${p.forecast_now_says.agrees_with_advisory})`;
 
-      const ai = p.ai_agent || {};
-      const aiMode = ai.mode === 'grounded_ai_agent' ? t('aiModeGrounded') : (ai.mode === 'template_fallback' ? t('aiModeFallback') : (ai.mode || t('aiModeFallback')));
-      const aiFallbackTxt = ai.fallback_used ? t('aiYes') : t('aiNo');
-      const aiValidationTxt = ai.validation === 'source_sentence_in_official_text=true; chemical_dose_check=passed'
-        ? t('aiValidationOk')
-        : (ai.validation || t('aiNoSource'));
-      const aiGroundingTxt = ai.source_sentence ? t('aiGroundedOk') : t('aiNoSource');
-
-      const aiPanel = `
-        <div class="panel ai-panel">
-          <h3>${t('aiPanelTitle')}</h3>
-          <p>
-            <b>${t('aiMode')}:</b> ${aiMode} ·
-            <b>${t('aiModel')}:</b> ${ai.model || 'n/a'} ·
-            <b>${t('aiFallback')}:</b> ${aiFallbackTxt}<br>
-            <b>${t('aiValidation')}:</b> ${aiValidationTxt}<br>
-            <b>${t('aiGrounding')}:</b> ${aiGroundingTxt}
-          </p>
-        </div>`;
-
-      const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C.<br><span style="opacity:.85">${t('noChemical')}</span>`;
+      const dryRunTxt = `<b>${t('dryRun')}:</b> ${t('willGoTo')} <b>${p.sample_recipients} ${t('sampleGroups')}</b> · ${t('advisoryIs')} ${p.freshness.age_days} ${t('daysOld2')} · ${t('forecastSays')} ${p.forecast_now_says.min_temp_c}°C ${t('vsThreshold')} ${p.threshold_c}°C · ${t('noChemical')}`;
 
       return `
       <div class="card ${p.simulated ? 'sim-card' : 'real-card'} snow-cap-host">
@@ -783,8 +690,6 @@ async function load(){
           </div>
         </div>
 
-        ${aiPanel}
-
         <div class="dry-run">${dryRunTxt}</div>
 
         <div class="actions">
@@ -792,14 +697,13 @@ async function load(){
           <button class="action send" onclick="act('/api/send','${p.proposal_id}')">${t('sendBtn')}</button>
           <button class="action revoke" onclick="act('/api/revoke','${p.proposal_id}')">${t('revokeBtn')}</button>
         </div>
-        <div id="res-${CSS.escape(p.proposal_id)}" class="result"></div>
       </div>`;
     }).join('');
 
     document.querySelectorAll('.snow-cap-host').forEach(setupSnowCap);
   } catch (e) {
     const el = document.getElementById('app');
-    if (el) el.innerHTML = '<div class="card"><p>Failed to load proposals: ' + e + '</p></div>';
+    if (el) el.innerHTML = '<div class="card"><p>Failed to load proposals.</p></div>';
   }
 }
 
@@ -812,22 +716,26 @@ async function act(path, id){
       body: JSON.stringify({proposal_id:id, group})
     });
     const d = await r.json();
+
     if(path.includes('approve')){
-      if(d.status === 'approved') showToast(t('toastApproveTitle'), t('toastApproveBody'), 'ok', d);
-      else showToast(t('toastErrorTitle'), d.error || 'Approve failed', 'err', d);
+      if(d.status === 'approved') showToast(t('toastApproveTitle'), t('toastApproveBody'), 'ok');
+      else showToast(t('toastErrorTitle'), d.error || 'Approve failed', 'err');
     } else if(path.includes('send')){
-      if(d.status === 'sent') showToast(t('toastSentTitle'), t('toastSentBody') + ' ' + (d.idempotency_key || ''), 'ok', d);
-      else if(d.status === 'already_sent') showToast(t('toastAlreadyTitle'), t('toastAlreadyBody'), 'warn', d);
-      else if(d.status === 'blocked') showToast(t('toastBlockedTitle'), 'Reason: ' + (d.reason || ''), 'err', d);
-      else showToast(t('toastErrorTitle'), JSON.stringify(d), 'warn', d);
+      if(d.status === 'sent') showToast(t('toastSentTitle'), t('toastSentBody'), 'ok');
+      else if(d.status === 'already_sent') showToast(t('toastAlreadyTitle'), t('toastAlreadyBody'), 'warn');
+      else if(d.status === 'blocked'){
+        const reason = d.reason === 'REVOKED' ? t('toastBlockedRevoked')
+          : d.reason === 'NOT_APPROVED' ? t('toastBlockedNotApproved')
+          : ('Reason: ' + (d.reason || 'blocked'));
+        showToast(t('toastBlockedTitle'), reason, 'err');
+      }
+      else showToast(t('toastErrorTitle'), 'Send failed', 'warn');
     } else if(path.includes('revoke')){
-      showToast(t('toastRevokeTitle'), t('toastRevokeBody'), 'warn', d);
-    } else {
-      showToast('Response', JSON.stringify(d), 'ok', d);
+      showToast(t('toastRevokeTitle'), t('toastRevokeBody'), 'warn');
     }
     await load();
   } catch (e) {
-    showToast(t('toastErrorTitle'), String(e), 'err', null);
+    showToast(t('toastErrorTitle'), 'Network error', 'err');
   }
 }
 
