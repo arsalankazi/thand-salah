@@ -19,12 +19,28 @@ def parse_one(key):
 
     if body[:5] != b"%PDF-":
         result = {
-            "language": None, "district": None, "observed": None, "forecast": None,
-            "needs_review": ["PDF header %PDF- nahi mila, file corrupt ho sakti hai"]
+            "language": None,
+            "district": None,
+            "observed": None,
+            "forecast": None,
+            "needs_review": ["PDF header %PDF- nahi mila, file corrupt ho sakti hai"],
         }
     else:
         text = read_text(local_path)
         result = parse_bulletin(text)
+
+        # Save the extracted official bulletin text for grounded AI (Gemini) drafting.
+        # This text is the ONLY grounding context the AI agent is allowed to use.
+        if text and len(text.strip()) > 200:
+            text_name = os.path.splitext(base)[0] + ".txt"
+            text_key = f"parsed-text/{text_name}"
+            s3.put_object(
+                Bucket=BUCKET,
+                Key=text_key,
+                Body=text.encode("utf-8"),
+                ContentType="text/plain; charset=utf-8",
+            )
+            result["text_key"] = text_key
 
     out_name = os.path.splitext(base)[0] + ".json"
     out_key = f"parsed-json/{out_name}"
@@ -35,7 +51,12 @@ def parse_one(key):
         Body=json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8"),
         ContentType="application/json",
     )
-    return {"source": key, "output": out_key, "needs_review": result.get("needs_review", [])}
+    return {
+        "source": key,
+        "output": out_key,
+        "text_output": result.get("text_key"),
+        "needs_review": result.get("needs_review", []),
+    }
 
 
 def lambda_handler(event, context):
